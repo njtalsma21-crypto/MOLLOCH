@@ -1,12 +1,14 @@
-# NACHTSCHICHT - Stand 28.12.2026
+# MOLLOCH - Stand 28.12.2026
 
 Ambient-E-Gitarre in C-Standard mit leichtem Drive. Noch kein Code: zuerst kommen die Aufnahmen. Technik von LUFTGITARRE uebernehmen (dort HANDOFF.md lesen).
 
 ## Offen
-- Name: es gibt schon ein VST3/AU "Nachtschicht" (GitHub, Melodie-Synth fuer House, macOS). Entscheidung des Auftraggebers steht aus. Markenregister nicht geprueft.
+- Repo heisst noch NACHTSCHICHT und muss in MOLLOCH umbenannt werden (macht der Auftraggeber: Settings, Repository name). Markenregister nicht geprueft.
 - Von ihm fehlen: Tempo (BPM) im GP-180-Preset, Wert im Block Volume, vier Nahfotos (Schlagbrett, Bruecke, Knoepfe + Schalter, Hals am 12. Bund).
 
 ## Entscheidungen
+- Name MOLLOCH (Moll + Moloch), gewaehlt am 28.12.2026. NACHTSCHICHT verworfen: es gibt schon ein VST3/AU mit dem Namen. Websuche zu MOLLOCH und Moloch: kein Plugin, Amp oder Pedal gefunden.
+- Klangziel: Ambient, duester, melancholisch; leichter Drive, kein Fuzz.
 - Stimmung C F A# D# G C = MIDI 36 41 46 51 55 60, 22 Buende (am Foto gezaehlt). Kein Drop C, keine Powerchords, keine Flageoletts, kein Tremolo-Picking.
 - Achtung: LUFTGITARRE hat die Umschalttasten auf MIDI 23-39, das tiefe C liegt auf 36. Hier eine Oktave tiefer legen.
 - Hals und Steg gleich wichtig, beide echt aufgenommen: Hals fuer einzelne Toene, Steg fuer Akkorde und tiefe einzelne Toene (Kernsound). Mitte berechnen. Umschalten per Schalter und Taste; AUTO (einzeln = Hals, Akkord = Steg) als Option, erst testen.
@@ -28,8 +30,9 @@ Ambient-E-Gitarre in C-Standard mit leichtem Drive. Noch kein Code: zuerst komme
 - `bank.py` aus LUFTGITARRE erwartet andere Saiten und Buende (0 3 7 12): anpassen.
 
 ## Oberflaeche
-- Seine Gitarre als Vorlage, in 3D nachgebaut: dunkelgraues Metallic mit Gruenstich, cremefarbenes Schlagbrett, weisse Tonabnehmer, Ahornhals mit schwarzen Punkten, Chrom. Keine Kopfplatte, kein Markenname.
-- Vorschlag: dunkler Raum, rotes Licht von der Seite, eigener Amp im Halbdunkel. Knoepfe und Schalter der Gitarre funktionieren (VOLUME, TONE, TREMOLO, Tonabnehmer), DRIVE/DELAY/HALL am Amp.
+- Seine Gitarre als Vorlage, in 3D nachgebaut: Farbe "Charcoal Frost" (dunkelgraues Metallic mit Gruenstich), cremefarbenes Schlagbrett, weisse Tonabnehmer, Ahornhals mit schwarzen Punkten, Chrom. Keine Kopfplatte, kein Markenname.
+- Vorschlag, noch nicht abgenommen: MOLLOCH ist der Amp selbst, ein schwarzer Kasten im Dunkeln, die Roehren gluehen wie zwei Augen (Leuchtfarbe Rot-Orange, Schrift Creme). DRIVE weckt ihn auf, HALL laesst Frost ueber die Gitarre wachsen, mehr DRIVE taut ihn auf.
+- Knoepfe und Schalter der Gitarre funktionieren (VOLUME, TONE, TREMOLO, Tonabnehmer), DRIVE/DELAY/HALL am Amp.
 
 ## Naechster Schritt
 Testaufnahmen pruefen (tiefes C aus STEG, HALS, MUTES FEST, dazu NOISE): Pegel, Brummen, Stimmung. Danach Geruest aus LUFTGITARRE, Ablaeufe zuerst auf main.
