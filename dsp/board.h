@@ -1,0 +1,76 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 swtdr34mz (MOLLOCH) */
+/* What stands between the guitar and the ear: the tone knob, compressor and overdrive in front, the amp with its speaker, chorus, delay and room behind it. */
+#pragma once
+#include "voice.h"
+namespace ml {
+/* 4 x oversampling for everything that distorts */
+struct Over { Biq up[2], dn[2]; void prepare() { for (int i = 0; i < 2; i++) { up[i].set(Biq::LOW, 17000, i ? 1.3 : .54, 0, SR * 4); dn[i].set(Biq::LOW, 17000, i ? 1.3 : .54, 0, SR * 4); up[i].clear(); dn[i].clear(); } }
+    template <class F> float run(float x, F f) { float o = 0; for (int k = 0; k < 4; k++) { float u = k == 0 ? x * 4 : 0; for (auto &b : up) u = b.p(u); u = f(u); for (auto &b : dn) u = b.p(u); if (k == 3) o = u; } return o; } };
+struct Front {      /* one guitar's way to the amp */
+    LP1 cut; Biq hump; float tone = 1, env = 0; Over od; Biq lo, dc, top;
+    void prepare() { cut.z = 0; hump.clear(); env = 0; od.prepare(); lo.set(Biq::HIGH, 260, .6); lo.clear(); dc.set(Biq::HIGH, 25, .7); dc.clear(); top.set(Biq::LOW, 5200, .7); top.clear(); knob(1); }
+    void knob(float t) { tone = t; cut.f(260 * std::pow(40., t)); hump.set(Biq::BELL, 700, 1.2, 4.5 * std::max(0.f, 1 - t * 1.6f)); }
+    float p(float x, float comp, float drive)
+    {
+        if (tone < .995f) x = hump.p(cut.p(x));
+        const float a = std::fabs(x); env += (a - env) * (a > env ? .0045f : .00016f);
+        if (comp > .003f) { const float th = .16f * std::pow(.10f, comp), s = .72f * std::min(1.f, comp * 1.6f); if (env > th) x *= std::pow(env / th, -s); x *= std::pow(std::max(1.f, .8f / th), .94f * s); }      /* a full chord stays as loud, what's softer comes up */
+        if (drive > .003f) { const float g = 1.5f + 34 * drive * drive, m = std::min(1.f, drive * 5); const float b = lo.p(x); float y = od.run(b * g, [](float u) { u += .22f; return (u / std::sqrt(1 + u * u)) - .21485f; }); y = top.p(dc.p(y)) * (.30f - .10f * drive) + (x - b) * .85f; x += (y - x) * m; }
+        return x;
+    }
+};
+struct Amp {
+    Biq hp, dc, cab[7], eq[3]; Over ov; float drive = .381f, make = 2.75f, sag = 0, g0 = .381f, m0 = 2.75f;
+    void box(float var)      /* no two speakers are the same */
+    {
+        cab[0].set(Biq::HIGH, 72, .8); cab[1].set(Biq::BELL, 117.2 * var, .8, -7.57); cab[2].set(Biq::BELL, 448.2 * var, .7, -7.38); cab[3].set(Biq::BELL, 1307 * var, .8, -8.6); cab[4].set(Biq::LOW, 5000 * var, .61); cab[5].set(Biq::LOW, 6250 * var, .6); cab[6].set(Biq::HIGHSHELF, 7500, .7, -5);
+    }
+    void prepare(float var)
+    {
+        hp.set(Biq::HIGH, 75, .7); dc.set(Biq::HIGH, 30, .7); ov.prepare(); sag = 0; box(var); for (auto &b : cab) b.clear(); for (auto &b : eq) b.clear(); hp.clear(); dc.clear(); stack(.5f, .5f, .5f); drive = g0; make = m0;
+    }
+    void stack(float b, float m, float t) { eq[0].set(Biq::LOWSHELF, 150, .7, 18 * (b - .5f)); eq[1].set(Biq::BELL, 720, .6, 16 * (m - .5f)); eq[2].set(Biq::HIGHSHELF, 1900, .7, 20 * (t - .5f)); }
+    void gain(float k) { const float d = .118f * std::pow(130.f, k - .2f); g0 = 3.2f * std::max(.03f, d); m0 = 3.3f * std::pow(d / .118f, d > .118f ? -.70f : -.97f) * (k > .6f ? 1 + 1.25f * std::pow((k - .6f) / .4f, 1.5f) : 1.f); }      /* .2: the clean tone of the examples */
+    float p(float x)
+    {
+        drive += (g0 - drive) * .0006f; make += (m0 - make) * .0006f; x = hp.p(x) * drive; const float e = std::fabs(x); sag += (e - sag) * (e > sag ? .002f : .00012f); x /= 1 + .035f * sag + .20f * std::max(0.f, sag - .5f);
+        float o = dc.p(ov.run(x, [](float u) { const float y = std::tanh(u + .18f) - .17808f; return y - .08f * y * y * y; })); for (auto &b : cab) o = b.p(o); for (auto &b : eq) o = b.p(o); return o * make;
+    }
+};
+/* the tremolo, as in NACHTEULE: the sound sways between left and right, or (mono) swells and fades as in an old amp. It sits behind the amp and before delay and hall, so the room stands still while the guitar sways. Depth 0 lets everything through untouched */
+struct Sway {
+    double ph = 0; float w = 0, rate = 1, depth = 0, to = 0, mono = 0, monoTo = 0, k = .01f; int wave = 3;
+    void prepare() { ph = 0; w = 0; depth = 0; mono = monoTo; }
+    void set(float hz, float d, int shape, bool m) { rate = std::min(20.f, std::max(.02f, hz)); to = d; wave = shape; monoTo = m ? 1.f : 0.f; k = (float)std::min(1., 2 * PI * std::max(60., rate * 4.) / SR); }
+    float at() const { return w; }
+    void run(float &l, float &r)
+    {
+        mono = depth < 1e-4f ? monoTo : mono + (monoTo - mono) * .0012f; depth += (to - depth) * .0012f; if (depth < 1e-4f && to <= 0) { depth = 0; ph = 0; w = 0; return; }      /* the wheel comes up: it always begins in the middle */
+        ph += rate / SR; ph -= std::floor(ph); const float x = wave == 0 ? (ph < .5 ? 1.f : -1.f) : wave == 1 ? (float)(2 * ph - 1) : wave == 2 ? (float)(ph < .25 ? 4 * ph : ph < .75 ? 2 - 4 * ph : 4 * ph - 4) : (float)std::sin(2 * PI * ph); w += (x - w) * k;
+        const float a = (1 + depth * w) * .785398f, gl = 1.414214f * std::cos(a), gr = 1.414214f * std::sin(a), m = 1 - depth * (.5f + .5f * w) * .92f; l *= gl * (1 - mono) + m * mono; r *= gr * (1 - mono) + m * mono;
+    }
+};
+struct Behind {      /* stereo: chorus, delay in time with the song, a plate */
+    static constexpr int ND = 1 << 17; std::vector<float> d[2], c[2]; int w = 0; double lfo = 0, time = 18000, timeTo = 18000; LP1 fb[2]; Biq hp[2];
+    std::vector<float> t[8], pre, ap[4]; int i[8] = {}, pi = 0, ai[4] = {}; LP1 damp[8]; Biq rh; float g[8] = {}, size = -1; float chorus = 0, delay = 0, hall = 0;
+    static int len(int k) { static const int n[8] = { 1423, 1777, 2137, 2503, 2857, 3203, 3557, 3907 }; return n[k]; } static int al(int k) { static const int n[4] = { 241, 397, 563, 719 }; return n[k]; }
+    void prepare()
+    {
+        for (int k = 0; k < 2; k++) { d[k].assign(ND, 0.f); c[k].assign(4096, 0.f); fb[k].f(2600); fb[k].z = 0; hp[k].set(Biq::HIGH, 180, .7); hp[k].clear(); } w = 0; lfo = 0; time = timeTo;
+        for (int k = 0; k < 8; k++) { t[k].assign((size_t)len(k), 0.f); damp[k].f(3800); damp[k].z = 0; } pre.assign((size_t)(.022 * SR), 0.f); for (int k = 0; k < 4; k++) ap[k].assign((size_t)al(k), 0.f); std::fill(i, i + 8, 0); std::fill(ai, ai + 4, 0); pi = 0; rh.set(Biq::HIGH, 220, .7); rh.clear(); size = -1; room(.2f);
+    }
+    void room(float h) { if (std::fabs(h - size) < .002f) return; size = h; const double t60 = 1.0 + 2.6 * h * h + .9 * h; for (int k = 0; k < 8; k++) g[k] = (float)std::pow(10, -3. * len(k) / (t60 * SR)); }
+    void run(float &l, float &r, float ch, float de, float ha, float two, float open)      /* echo and chorus leave every note where it is, unless there are two guitars (two); open: how wide the room */
+    {
+        chorus += (ch - chorus) * .0008f; delay += (de - delay) * .0008f; hall += (ha - hall) * .0008f; time += (timeTo - time) * .00008; w = (w + 1) & (ND - 1); lfo += 2 * PI * .62 / SR; if (lfo > 2 * PI) lfo -= 2 * PI;
+        { const int q = w & 4095; c[0][(size_t)q] = l; c[1][(size_t)q] = r; if (chorus > .002f) { auto rd = [&](int k, double s) { const double p = q - s; const int n = (int)std::floor(p); const float f = (float)(p - n); return c[k][(size_t)(n & 4095)] * (1 - f) + c[k][(size_t)((n + 1) & 4095)] * f; };
+            const double a = 520, m = 40 + 95 * chorus; float x = rd(0, a + m * std::sin(lfo)) + .55f * rd(1, a * 1.37 + m * std::sin(lfo * 1 + 2.1)), y = rd(1, a + m * std::sin(lfo + 1.57)) + .55f * rd(0, a * 1.37 + m * std::sin(lfo + 3.7)); const double s1 = a + m * std::sin(lfo), s2 = a * 1.37 + m * std::sin(lfo + 2.1); const float c2 = .08f + .92f * two; x = x * c2 + (rd(0, s1) + .55f * rd(0, s2)) * (1 - c2); y = y * c2 + (rd(1, s1) + .55f * rd(1, s2)) * (1 - c2); const float k = .62f * chorus, n = 1 / std::sqrt(1 + 1.0f * k * k); l = (l + k * x) * n; r = (r + k * y) * n; } }
+        if (delay > .002f) { auto rd = [&](int k, double s) { const double p = w - s; const int n = (int)std::floor(p); const float f = (float)(p - n); return d[k][(size_t)(n & (ND - 1))] * (1 - f) + d[k][(size_t)((n + 1) & (ND - 1))] * f; };
+            const float x = rd(0, time), y = rd(1, time); const float f = .28f + .34f * delay; d[0][(size_t)w] = hp[0].p(fb[0].p(l + x * f)); d[1][(size_t)w] = hp[1].p(fb[1].p(r + y * f)); l += x * .85f * delay; r += y * .85f * delay; } else d[0][(size_t)w] = d[1][(size_t)w] = 0;
+        if (hall > .002f) {
+            const float x = .5f * (l + r); float y = rh.p(pre[(size_t)pi]); pre[(size_t)pi] = x; if (++pi >= (int)pre.size()) pi = 0; for (int k = 0; k < 4; k++) { float &b = ap[k][(size_t)ai[k]]; const float o = b - .62f * y; b = y + .62f * o; if (++ai[k] >= al(k)) ai[k] = 0; y = o; }
+            const float lift = 1.30f - .30f * open; float o[8], s = 0; for (int k = 0; k < 8; k++) { o[k] = damp[k].p(t[k][(size_t)i[k]]) * g[k]; s += o[k]; } s *= .25f; for (int k = 0; k < 8; k++) { t[k][(size_t)i[k]] = y * .35f + o[k] - s; if (++i[k] >= len(k)) i[k] = 0; } const float q = hall * (.55f + 1.25f * hall), a = (o[0] + o[2] - o[4] + o[6]) * q, b = (o[1] - o[3] + o[5] + o[7]) * q, mi = .5f * (a + b), si = .5f * (a - b) * (.36f + .64f * open); l += mi * lift + si; r += mi * lift - si; }
+    }
+};
+}
