@@ -29,7 +29,7 @@ show=lambda z,bl,v:aces(1.04*np.maximum((grade(z)+bl)*v,0)**1.10)
 save=lambda im,n,q=91:Image.fromarray((np.clip(im,0,1)*255+.5).astype('u1')).save(OUT+'/'+n,**(dict(quality=q,subsampling=0) if n.endswith('jpg') else {}))
 CREAM=np.array([.80,.765,.66],'f4')
 # ---------------------------------------------------------------- what is written
-print_,keyp,cap=new(),new(),new(); GROUPS=(('HAND',0,2,0),('GROOVE',3,4,0),('TREMOLO',5,7,0),('AMP',0,3,1),('DELAY',4,5,1),('HALL',6,7,1)); NAMES=('FRET','NOISE','VIBRATO','HUMAN','SWING','RATE','DEPTH','WAVE','DRIVE','BASS','MIDDLE','TREBLE','REPEATS','LEVEL','DECAY','LEVEL'); TIT=(659,805)
+print_,keyp,cap=new(),new(),new(); GROUPS=(('HAND',0,2,0),('GROOVE',3,4,0),('TREMOLO',5,7,0),('AMP',0,3,1),('DELAY',4,5,1),('HALL',6,7,1)); NAMES=('FRET','NOISE','VIBRATO','HUMAN','SWING','RATE','DEPTH','WAVE','DRIVE','BASS','MIDDLE','TREBLE','REPEATS','LEVEL','DECAY','LEVEL'); TIT=(662,805)
 for t,a,b,row in GROUPS:
     x0,x1=KX[a]-50,KX[b]+50; m=(x0+x1)/2; w=put(print_,m,TIT[row],t,13.5,3.4)/2+13; d=ImageDraw.Draw(print_)
     if t=='TREMOLO': put(print_,x0+18,TIT[row],'SYNC',11.5,1.2,'l'); put(print_,x1-18,TIT[row],'MONO',11.5,1.2,'r'); x0+=62; x1-=66
@@ -40,11 +40,11 @@ for (x,y),t in zip(GKN,('VOLUME','TONE','MUTE')): a,b=G_(x,y,.096+.386); put(cap
 LOW=('OPEN','MUTE','NECK','BRIDGE','DEAD','SLIDE','RING','STOP','DOWN','UP','KNOCK','SCRATCH'); KEYS=('C0','C#0','D0','D#0','E0','F0','F#0','G0','G#0','A0','A#0','B0')
 for i in range(12): x,_=U(FX0+FIELD*(i+.5),sum(STRIP)/2,SZ); y=U(0,sum(STRIP)/2,SZ)[1]; a,b=P(x,y,SZ+.02); put(keyp,a,b-6.0,LOW[i],15.5,1.1,'m',92); put(keyp,a,b+10.6,KEYS[i],11,.7)
 for y,t in zip(LAMPY,('DOUBLE','SOLO','MPE','SPREAD')): put(print_,1281,y,t,16.,1.4,'l')
-tag=Image.open(H_+'/../../res/swtdr34mz-tag.png').convert('RGBA').split()[3]; w=int(190*k); tag=tag.resize((w,int(tag.height*w/tag.width)),Image.LANCZOS); print_.paste(tag,(int(1352*k-w/2),int(908*k-tag.height/2)))
+tag=Image.open(H_+'/../../res/swtdr34mz-tag.png').convert('RGBA').split()[3]; w=int(190*k); tag=tag.resize((w,int(tag.height*w/tag.width)),Image.LANCZOS); print_.paste(tag,(int(1346*k-w/2),int(908*k-tag.height/2)))
 print_,keyp,cap=down(print_),down(keyp),down(cap)
 def write(z,lit):
     lum=Gs(z.max(-1),14*K); L=(.34+.9*lum/(lum+.20))[...,None]; e=np.clip(sh(print_,-1.0*K,-.8*K)-print_,0,1)[...,None]; z=z*(1-.6*e); m=(print_*np.clip(1-.62*np.clip(wear-1.05,0,1)+.05*fib,0,1))[...,None]; z=z*(1-m)+m*CREAM*(1+.08*fib[...,None])*L*.80      # printed, rubbed off here and there
-    m=cap[...,None]; z=z*(1-.93*m)+m*z*np.array([.10,.085,.07],'f4'); e=np.clip(sh(cap,.9*K,.7*K)-cap,0,1)[...,None]; z=z*(1+.22*e); e=np.clip(sh(cap,-.6*K,-.5*K)-cap,0,1)[...,None]; z=z*(1-.20*e)      # engraved, filled with black
+    m=cap[...,None]; z=z*(1-.96*m)+m*np.minimum(z*np.array([.10,.085,.07],'f4'),.020); e=np.clip(sh(cap,.9*K,.7*K)-cap,0,1)[...,None]; z=z*(1+.22*e); e=np.clip(sh(cap,-.6*K,-.5*K)-cap,0,1)[...,None]; z=z*(1-.20*e)      # engraved, filled with black
     m=(keyp*np.clip(1-.45*np.clip(wear-1.2,0,1),0,1))[...,None]; ink=np.array([.030,.0045,.0008],'f4') if lit else CREAM*.62*(1+.06*fib[...,None]); return z*(1-.96*m)+ink*.96*m
 # ---------------------------------------------------------------- the smoke in its light: the blind cuts it into sheets, the eyes warm it
 SX0,SY0,SW,SH=440,0,1060,582; smoke=np.load(D+'/smoke.npy') if os.path.exists(D+'/smoke.npy') else np.zeros((96,291,530),'f4'); GO=Q.gobo(24,False); EY=((1080.,109.),(1287.,109.))

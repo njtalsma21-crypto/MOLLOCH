@@ -12,7 +12,7 @@ lin=lambda h:tuple((lambda c:c/12.92 if c<=.04045 else ((c+.055)/1.055)**2.4)(in
 KX=[100+146*i for i in range(8)]; KY=(728,878); SKIRT=.375; CAP=.300; COIL=.462; PZ=.36; SZ=.46
 STRIP=(586,640); FIELD=122.4; FX0=15.6; TOP=(12,648,1488,952)
 FILM=(438,560); FRAMES=[(791+119*i,499) for i in range(5)]; FRW=(104,70); FZ=-.66; STEPS=[806+21*i for i in range(32)]; STY=449; MENUS=((1407,480),(1407,518)); MEW=(132,29)
-DISP=(1352,694,226,44); LAMPS=[(1262,y) for y in (746,784,822,860)]; MINI=[(785,659),(1167,659)]
+DISP=(1346,698,212,42); LAMPS=[(1262,y) for y in (746,784,822,860)]; MINI=[(785,662),(1167,662)]
 GKN=[(473,627),(410,729),(337,804)]
 WZ=-1.60; TZ=-1.10; NAME=(944,34,538,150); EYES=[]
 EMB=(1.,.165,.018); EMBH=(1.,.36,.080); EMBD=(.030,.0060,.0022)      # the one colour: embers, their heart, embers gone out
@@ -215,7 +215,7 @@ def pane(cx,cy,pw,ph): x,y=U(cx,cy,FZ); w,h=pw/200,ph/200; m=M('pane%d'%cy); m.s
 film()
 # ---------------------------------------------------------------- twelve keys of bakelite between two rails
 def keys():
-    y=U(0,sum(STRIP)/2,SZ)[1]; h=(STRIP[1]-STRIP[0])/200+.02; bar(0,y,SZ-.16,16.4,2*h+.10,.14,BLK,.02)
+    y=U(0,sum(STRIP)/2,SZ)[1]; h=(STRIP[1]-STRIP[0])/200+.02; bar(0,y,SZ-.16,16.4,2*h+.06,.14,BLK,.02)
     for sg in (-1,1): P=np.array([(x,y+sg*(h+.035),SZ+.012) for x in np.linspace(-8.2,8.2,60)]); tube(P,.040,CHROME,'rail',n=18)
     for i in range(12):
         x=U(FX0+FIELD*(i+.5),sum(STRIP)/2,SZ)[0]; w,k=1.125/2,.455/2; pp=240 if fine else 120; Xp,Yp=np.meshgrid(np.linspace(-w,w,int(2*w*pp),dtype='f4'),np.linspace(k,-k,int(2*k*pp),dtype='f4')); c,cl=Q.bakelite(Xp+i*1.7,Yp+i*.9,pp,20+i); rub=np.exp(-((Xp-.05*math.sin(i*2.1))/.42)**2-((Yp+.01)/.16)**2)*(.35+.65*rnd.random()); ed=np.minimum(w-np.abs(Xp),k-np.abs(Yp)); sc=Q.lines(Xp.shape,14,.22*pp,50+i,.9,1,.1)*(ed>.03); c=Q.lerp(c,(.050,.032,.024),np.clip(.30*rub+.35*sc,0,1)); m=M('key%d'%i); col,_=m.picture(c,True); _,q=m.picture(np.stack([cl,np.clip(ed/.17,0,1),np.clip(.55-.35*rub+.25*sc,0,1)],-1)); glow=m.op('MULTIPLY',m.rng(q[1],0,1,.30,1.),m.rng(q[0],0,1,.62,1.20)); m.set(Base_Color=m.mix(.6*EM,col,(.10,.018,.005)),Roughness=m.rng(q[2],0,1,.12,.40),Coat_Weight=.35,Coat_Roughness=.10,Emission_Color=m.mix(m.rng(glow,.3,1.2),(1.,.12,.010),(1.,.27,.045)),Emission_Strength=m.op('MULTIPLY',glow,.92*EM))
@@ -227,8 +227,8 @@ def top():
     a,b=U(TOP[0],TOP[1],PZ),U(TOP[2],TOP[3],PZ); x0,x1,y1,y0=a[0],b[0],a[1],b[1]; ppu=220 if fine else 110; X,Y=np.meshgrid(np.linspace(x0,x1,int((x1-x0)*ppu),dtype='f4'),np.linspace(y1,y0,int((y1-y0)*ppu),dtype='f4')); hh=Q.shrink(X,Y,ppu); d=np.minimum(np.minimum(X-x0,x1-X),np.minimum(Y-y0,y1-Y)); big=Q.field(X.shape,1.6*ppu,1.1*ppu,5,4); ho=np.full(X.shape,9.,'f4')
     for i in range(16): u,v=U(KX[i%8],KY[i//8],PZ); ho=np.minimum(ho,np.hypot(X-u,Y-v)-.53)
     rub=np.clip(1-ho/.22,0,1)*np.clip(.45+.40*big,0,1)*.55+np.clip(1-d/.09,0,1)*np.clip(.5+.5*Q.field(X.shape,.5*ppu,.4*ppu,9,4),0,1); worn=np.clip((rub-.42)*3.2+(hh-.55)*.9,0,1)*(rub>.12); c=np.array([.0360,.0365,.0380],'f4')*(1+.20*big)[...,None]*(.70+.50*hh)[...,None]; dirt=np.clip(.35*big+.2*Q.field(X.shape,.3*ppu,.3*ppu,12,4),0,1); c=Q.lerp(c,(.026,.024,.021),dirt*(1-hh)*.55); c=Q.lerp(c,(.30,.295,.285),worn*.72); m=M('shrinkpaint'); col,_=m.picture(c,True); _,q=m.picture(np.stack([hh,worn,np.clip(.5+.2*big,0,1)],-1)); m.set(Base_Color=col,Metallic=m.rng(q[1],0,1,0,.95),Roughness=m.op('SUBTRACT',m.rng(q[2],0,1,.34,.52),m.op('MULTIPLY',q[1],.12)),Normal=m.bump(q[0],.75,.022),Specular_IOR_Level=.45); gx,gy=np.meshgrid(np.linspace(x0,x1,40),np.linspace(y1,y0,20)); grid(np.stack([gx,gy,np.full_like(gx,PZ)],-1)[::-1],m,'front',cu=((gx-x0)/(x1-x0))[::-1],cv=((gy-y0)/(y1-y0))[::-1])
-    f=lambda o:rrect(x0-o,y0-o,x1+o,y1+o,.10+o*.6,10); o=flat([f(.085),f(-.0)[::-1]],.16,.030,CHROMEW,'frame',seg=6); o.location=(0,0,PZ-.02); BK=M('cabinet'); BK.set(Base_Color=(.0030,.0030,.0032),Roughness=.6); c0,c1=U(-60,560,PZ-.10),U(1560,1010,PZ-.10); grid(np.array([[[c0[0],c1[1],PZ-.12],[c1[0],c1[1],PZ-.12]],[[c0[0],c0[1],PZ-.12],[c1[0],c0[1],PZ-.12]]]),BK,'cabinet')
-    for px,py in ((30,664),(1470,664),(30,936),(1470,936)): phillips(*U(px,py,PZ),PZ-.004,.068,CHROMEW)
+    f=lambda o:rrect(x0-o,y0-o,x1+o,y1+o,.10+o*.6,10); o=flat([f(.085),f(-.0)[::-1]],.16,.030,CHROMEW,'frame',seg=6); o.location=(0,0,PZ-.02); BK=M('cabinet'); BK.set(Base_Color=(.0030,.0030,.0032),Roughness=.6); c0,c1=U(-60,573,PZ-.10),U(1560,1010,PZ-.10); grid(np.array([[[c0[0],c1[1],PZ-.12],[c1[0],c1[1],PZ-.12]],[[c0[0],c0[1],PZ-.12],[c1[0],c0[1],PZ-.12]]]),BK,'cabinet')
+    for px,py in ((27,662),(1473,662),(27,938),(1473,938)): phillips(*U(px,py,PZ),PZ-.004,.068,CHROMEW)
     px=1194; u=U(px,0,PZ)[0]; lo,hi=U(px,930,PZ)[1],U(px,672,PZ)[1]      # a rib between the knobs and the window
     for q in (-.035,.035): tube(np.array([(u+q,v,PZ+.004) for v in np.linspace(lo,hi,30)]),.0155,CHROMEW,'rib',n=12)
 top()
