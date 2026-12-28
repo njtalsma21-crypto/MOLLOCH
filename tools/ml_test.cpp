@@ -19,6 +19,12 @@ using namespace mlp;
 int main(int argc, char **argv)
 {
     juce::ScopedJuceInitialiser_GUI gui; int bad = 0; auto ok = [&](bool c, const juce::String &n) { std::cout << (c ? "ok   " : "FAIL ") << n << "\n"; if (!c) bad++; };
+    /* ml_test fuzz [seed]: every knob anywhere at any time, as a host's automation test does it (built with the sanitizers) */
+    if (argc > 1 && juce::String(argv[1]) == "fuzz") {
+        const int seed = argc > 2 ? juce::String(argv[2]).getIntValue() : 1; for (int go = seed; go < seed + 6; go++) { juce::Random r(go); GuitarProcessor q; bool fin = true;
+            for (double rate : { 44100., 48000., 96000. }) for (int block : { 64, 256, 1024 }) { q.setPlayConfigDetails(0, 2, rate, block); q.prepareToPlay(rate, block); if (!q.strokes->wait(60000)) return 2;
+                for (int b = 0; b < 40; b++) { juce::AudioBuffer<float> a(2, block); const int note = r.nextInt(128); for (int at = 0; at < block; at += 32) { for (int i = 0; i < NPARAM; i++) q.param(i)->setValue(r.nextFloat()); if (r.nextInt(60) == 0) q.setCurrentProgram(r.nextInt(4)); juce::AudioBuffer<float> v(a.getArrayOfWritePointers(), 2, at, 32); juce::MidiBuffer m; if (at == 0) m.addEvent(juce::MidiMessage::noteOn(1 + r.nextInt(16), note, r.nextFloat()), r.nextInt(32)); if (at == 0 && r.nextBool()) m.addEvent(juce::MidiMessage::noteOn(1 + r.nextInt(16), r.nextInt(128), r.nextFloat()), 3); if (r.nextInt(3) == 0) m.addEvent(juce::MidiMessage::noteOff(1 + r.nextInt(16), r.nextInt(128)), 5); if (r.nextInt(6) == 0) m.addEvent(juce::MidiMessage::pitchWheel(1 + r.nextInt(16), r.nextInt(16384)), 7); if (r.nextInt(9) == 0) m.addEvent(juce::MidiMessage::controllerEvent(1 + r.nextInt(16), r.nextInt(128), r.nextInt(128)), 9); q.processBlock(v, m); for (int i = 0; i < 32; i++) fin &= std::isfinite(v.getSample(0, i)); } } }
+            std::cout << "fuzz " << go << (fin ? " ok\n" : " NOT FINITE\n") << std::flush; } return 0; }
     GuitarProcessor p; double sr = 48000; p.setPlayConfigDetails(0, 2, sr, 256); p.prepareToPlay(sr, 256);
     for (int i = 0; i < NPARAM; i++) ok(std::abs(p.value(i) - DEF[i].def) < .01f, juce::String("start value ") + DEF[i].id);
     ok(p.strokes->wait(60000), "the strokes are unpacked");
@@ -159,6 +165,8 @@ int main(int argc, char **argv)
     { set(S1, 0); juce::StringArray names; for (int i = 0; i < ml::NPAT; i++) { names.addIfNotAlreadyThere(shownAs(S1, (float)p.choice(S1))); pa.turn(nullptr, S1, 1); } ok(names.size() == ml::NPAT && p.choice(S1) == ml::NPAT - 1, "sixteen patterns, one after the other"); set(S1, 0); }
     e->setSize(1500, 960); ed.sharp(); play({}, 3); save(*e, "panel"); play(one({ on(45, .9f), on(52, .9f), on(57, .9f), on(61, .9f), on(64, .9f) }), .5); save(*e, "play"); play(one({ juce::MidiMessage::allNotesOff(1) }), 1); p.setCurrentProgram(1); play(one({ on(45, .9f) }), 2.1); save(*e, "pattern"); set(PATTERN, 1); set(SYNC, 1); set(MONO, 1); set(TWICE, 1); set(SPREAD, 1); play(one({ on(45, .9f), on(52, .9f), on(57, .9f) }), 1.1); save(*e, "plays"); set(PATTERN, 0); play(one({ juce::MidiMessage::allNotesOff(1) }), 2);
     p.setCurrentProgram(3); set(PICKUP, 4); play({}, 1); save(*e, "road"); std::cout << "     picture: " << spent / frames << " ms a step without painting\n"; { const double a = juce::Time::getMillisecondCounterHiRes(); for (int i = 0; i < 10; i++) e->createComponentSnapshot(e->getLocalBounds(), true, 1.0f); std::cout << "     whole window " << (juce::Time::getMillisecondCounterHiRes() - a) / 10 << " ms (software)\n"; }
+    /* windows of any size: every ring has its map (a pixel more in one of them read past its end) */
+    { bool same = true; for (int w = 640; w < 1700; w += 53) { e->setSize(w, w * 960 / 1500); ed.sharp(); for (auto &c : pa.look().coil) same &= (size_t)(c.getWidth() * c.getHeight()) == pa.look().turn.size(); e->createComponentSnapshot(e->getLocalBounds(), true, 1.0f); } ok(same, "windows of any size"); }
     p.setCurrentProgram(0); e->setSize(900, 576); ed.sharp(); play({}, 1); save(*e, "small"); e->setSize(2400, 1536); ed.sharp(); play({}, 1); save(*e, "large");
     std::cout << (bad ? juce::String(bad) + " FAILED" : juce::String("all good")) << "\n"; return bad ? 1 : 0;
 }

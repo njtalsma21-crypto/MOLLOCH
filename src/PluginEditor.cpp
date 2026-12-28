@@ -44,7 +44,7 @@ void Control::ember(juce::Graphics &g, float v)
 {
     const auto &l = panel.look(); const auto &src = l.coil[at]; if (!src.isValid()) return;
     if (std::abs(v - glowFor) > 1e-5f || glowOf != src.getPixelData().get() || !glow.isValid()) {
-        const int w = src.getWidth(), h = src.getHeight(); const float to = SPAN * v; juce::Image im(juce::Image::ARGB, w, h, true, juce::SoftwareImageType());
+        const int w = src.getWidth(), h = src.getHeight(); jassert((size_t)(w * h) == l.turn.size()); if ((size_t)(w * h) != l.turn.size()) return; const float to = SPAN * v; juce::Image im(juce::Image::ARGB, w, h, true, juce::SoftwareImageType());
         { const juce::Image::BitmapData a(src, juce::Image::BitmapData::readOnly), b(im, juce::Image::BitmapData::writeOnly); size_t i = 0; const float px = (float)l.px;
             for (int y = 0; y < h; y++) for (int x = 0; x < w; x++, i++) {
                 const float t = l.turn[i], r = l.far[i], out = juce::jmax(t - to, -t), across = 57.3f / juce::jmax(8.0f, r) / px; const bool ring = r > 40.5f && r < 53.5f && out < 60; float k;
@@ -272,7 +272,7 @@ void Panel::make(Look &l, double s, bool guitar)
 {
     const int w = juce::jmax(1, juce::roundToInt(W * s)), h = juce::jmax(1, juce::roundToInt(H * s)), hs = juce::jmax(1, juce::roundToInt(BOARD * s)); l.px = s; pics::Rgb a[3]; pics::each(3, [&](int i) { a[i] = i < 2 ? pics::sized(i ? "lit_jpg" : "panel_jpg", w, h) : pics::sized("ground_png", w, hs); });
     l.dark = pics::finished(pics::image(a[0])); juce::Image out[PIECES];
-    pics::each(PIECES, [&](int i) { const auto r = place(i); const auto q = juce::Rectangle<int>::leftTopRightBottom(juce::roundToInt(r.getX() * s), juce::roundToInt(r.getY() * s), juce::roundToInt(r.getRight() * s), juce::roundToInt(r.getBottom() * s)); out[i] = cutOut(PIECE, a[1], nullptr, q, (float)((i < FRAME ? 4 : i < STEP ? 7 : i < LAMP ? 6 : i < DIAL ? 7 : 16) * s)); });
+    pics::each(PIECES, [&](int i) { const auto r = place(i); const auto q = juce::Rectangle<int>::leftTopRightBottom(juce::roundToInt(r.getX() * s), juce::roundToInt(r.getY() * s), juce::roundToInt(r.getRight() * s), juce::roundToInt(r.getBottom() * s)).withSize(i < DIAL ? juce::roundToInt(r.getRight() * s) - juce::roundToInt(r.getX() * s) : juce::roundToInt(140 * s), i < DIAL ? juce::roundToInt(r.getBottom() * s) - juce::roundToInt(r.getY() * s) : juce::roundToInt(140 * s)); /* (all rings the same size: they share the map below) */ out[i] = cutOut(PIECE, a[1], nullptr, q, (float)((i < FRAME ? 4 : i < STEP ? 7 : i < LAMP ? 6 : i < DIAL ? 7 : 16) * s)); });
     for (int i = 0; i < PIECES; i++) if (i < DIAL) l.piece[i] = pics::finished(out[i]); else l.coil[i - DIAL] = out[i];
     { const int cw = out[DIAL].getWidth(), ch = out[DIAL].getHeight(); l.turn.resize((size_t)(cw * ch)); l.far.resize(l.turn.size()); size_t n = 0; for (int y = 0; y < ch; y++) for (int x = 0; x < cw; x++, n++) { const float u = ((float)x + .5f) / (float)cw * 140 - 70, v = ((float)y + .5f) / (float)ch * 140 - 70; float a = std::atan2(u, -v) * 57.29578f - FROM; if (a > 315) a -= 360; if (a < -45) a += 360; l.turn[n] = a; l.far[n] = std::sqrt(u * u + v * v); } }
  if (guitar) stage.fit(w, hs, a[0], a[1], a[2]);
