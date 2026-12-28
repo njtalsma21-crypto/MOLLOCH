@@ -1,5 +1,5 @@
 """The panel: a grey guitar on the floor of a cheap room, at night. Light comes through a blind and a wet window; a name of steel on the wall, its two O are valves that glow; a strip of film; below it twelve keys of bakelite and the front of the amp, a sheet of black shrink paint with the knobs.
-   python3 scene.py OUTDIR PERCENT SAMPLES WHAT [x y w h [suffix]]      WHAT: mask (alpha 0 where the bare wall is), dark (at rest), lit (everything alight), dry (dark, without the light from the window), sel0..sel4 (dark, the pickup switch neck .. bridge)
+   python3 scene.py OUTDIR PERCENT SAMPLES WHAT [x y w h [suffix]]      WHAT: mask (alpha 0 where the bare wall is), gtr (alpha 1 only where the guitar is: it alone keeps its colours), dark (at rest), lit (everything alight), dry (dark, without the light from the window), sel0..sel4 (dark, the pickup switch neck .. bridge)
    1 unit = 100 panel units, camera high above, tilted a little. The guitar has a drawing of its own: model points, 100 = 1 unit of its own, 1 point = .8 panel units (G)."""
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from kit import *
@@ -19,16 +19,16 @@ EMB=(1.,.165,.018); EMBH=(1.,.36,.080); EMBD=(.030,.0060,.0022)      # the one c
 # ---------------------------------------------------------------- materials
 def chrome(name,ro=(.04,.16),worn=.35,scr=.05,base=(.62,.63,.645)):      # plated, thin in places, pitted, touched by many hands
     m=M(name); n=m.noise(2.6,det=9,ro=.7); w=m.rng(n,.44,.74,0,worn); sc=m.noise(30,(1,7,1),det=5,ro=.7); s2=m.noise(21,(8,1,1),det=5,ro=.7); nr=m.bump(m.op('ADD',sc,s2),scr,.003); c=m.mix(w,base,(.40,.395,.38)); c=m.mix(m.rng(m.noise(13,det=7,ro=.72),.62,.78,0,.55),c,(.085,.075,.062)); m.set(Base_Color=c,Metallic=1.,Roughness=m.op('ADD',m.rng(m.noise(6,det=8,ro=.68),.3,.72,*ro),m.op('MULTIPLY',w,.18)),Normal=nr); return m
-CHROME=chrome('chrome'); CHROMEW=chrome('chromeworn',(.07,.24),.8,.09); DCHROME=M('chromedeep'); DCHROME.set(Base_Color=(.030,.029,.028),Metallic=1.,Roughness=.45)
+CHROME=chrome('chrome'); CHROMEW=chrome('chromeworn',(.045,.17),.50,.07); POLISH=chrome('chromepolished',(.015,.07),.12,.03,(.70,.71,.725)); DCHROME=M('chromedeep'); DCHROME.set(Base_Color=(.030,.029,.028),Metallic=1.,Roughness=.45)
 STEEL=M('steel'); STEEL.set(Base_Color=(.56,.555,.54),Metallic=1.,Roughness=STEEL.rng(STEEL.noise(9,det=6),.3,.7,.14,.34)); BLK=M('black'); BLK.set(Base_Color=(.0045,.0045,.0050),Roughness=.45); VOID=M('void'); VOID.set(Base_Color=(.0012,.0012,.0013),Roughness=.8)
-POLE=M('pole'); POLE.set(Base_Color=POLE.mix(POLE.rng(POLE.noise(40,(1,8,1),det=4),.35,.7),(.26,.26,.265),(.52,.52,.53)),Metallic=1.,Roughness=POLE.rng(POLE.noise(30,(9,1,1),det=4),.3,.7,.18,.40),Normal=POLE.bump(POLE.noise(60,(1,14,1),det=3),.16,.004))
+POLE=M('pole'); POLE.set(Base_Color=POLE.mix(POLE.rng(POLE.noise(40,(1,8,1),det=4),.35,.7),(.42,.42,.425),(.66,.66,.67)),Metallic=1.,Roughness=POLE.rng(POLE.noise(30,(9,1,1),det=4),.3,.7,.12,.28),Normal=POLE.bump(POLE.noise(60,(1,14,1),det=3),.16,.004))
 def plastic(name,c,c2,ro=(.20,.36),coat=.35,sss=.10,k=.5,sc=3.):
     m=M(name); n=m.noise(sc,det=7,ro=.62); m.set(Base_Color=m.mix(m.rng(n,.38,.72,0,k),c,c2),Roughness=m.rng(m.noise(8,det=7),.3,.7,*ro),Subsurface_Weight=sss,Subsurface_Radius=(.05,.035,.02),Coat_Weight=coat,Coat_Roughness=.10,Normal=m.bump(m.noise(90,det=3),.035,.003)); return m
-WHITE=plastic('guard',lin('d6d2b9'),lin('c8c2a3'),(.10,.20),.7,.04); COVER=plastic('cover',lin('e4e3dd'),lin('d4d2c8'),(.14,.28),.5,.14); COVERD=plastic('coverrim',lin('b9b6aa'),lin('a29e90'),(.22,.36),.4,.12); TIP=plastic('tip',lin('e2e0da'),lin('d2cfc4'),(.12,.22),.6,.14); IVORY=plastic('ivory',lin('d9d2bb'),lin('c2b795'),(.18,.30),.5,.12)
+WHITE=plastic('guard',lin('ebe5c9'),lin('e1d9b7'),(.10,.20),.7,.04); COVER=plastic('cover',lin('efebe1'),lin('e4ded0'),(.14,.28),.5,.14); COVERD=plastic('coverrim',lin('cfcaba'),lin('b8b19d'),(.22,.36),.4,.12); TIP=plastic('tip',lin('efebe2'),lin('e2ddd0'),(.12,.22),.6,.14); IVORY=plastic('ivory',lin('d9d2bb'),lin('c2b795'),(.18,.30),.5,.12)
 def knobwhite(name,x,y,q):      # white, grey where the fingers don't reach
-    m=M(name); g=m.n('TexCoord').outputs['Object']; f=m.n('VectorMath',operation='MULTIPLY'); f.inputs[1].default_value=(1,1,0); m.L(g,f.inputs[0]); r=m.n('VectorMath',operation='LENGTH'); m.L(f.outputs[0],r.inputs[0]); d=m.rng(r.outputs['Value'],0,1.02); e=m.ramp(d,[(0,(.05,)*3),(.62,(.10,)*3),(.70,(.55,)*3),(.755,(1,)*3),(.80,(.5,)*3),(.88,(.12,)*3),(1,(.5,)*3)]); mv=m.n('VectorMath',operation='ADD'); mv.inputs[1].default_value=(x*7.1,y*3.3,q*9); m.L(g,mv.inputs[0]); n=m.noise(3.4,det=8,ro=.66,vec=mv.outputs[0]); w=m.op('MULTIPLY',e,m.rng(n,.42,.70,0,.70)); m.set(Base_Color=m.mix(w,m.mix(m.rng(n,.3,.7),lin('e6e4dc'),lin('dad6c6')),lin('6f6a5e')),Roughness=m.rng(n,.3,.7,.18,.38),Subsurface_Weight=.12,Subsurface_Radius=(.05,.035,.02),Coat_Weight=.3,Coat_Roughness=.12,Normal=m.bump(m.noise(26,(1,8,1),det=5,vec=mv.outputs[0]),.05,.004)); return m
+    m=M(name); g=m.n('TexCoord').outputs['Object']; f=m.n('VectorMath',operation='MULTIPLY'); f.inputs[1].default_value=(1,1,0); m.L(g,f.inputs[0]); r=m.n('VectorMath',operation='LENGTH'); m.L(f.outputs[0],r.inputs[0]); d=m.rng(r.outputs['Value'],0,1.02); e=m.ramp(d,[(0,(.05,)*3),(.62,(.10,)*3),(.70,(.55,)*3),(.755,(1,)*3),(.80,(.5,)*3),(.88,(.12,)*3),(1,(.5,)*3)]); mv=m.n('VectorMath',operation='ADD'); mv.inputs[1].default_value=(x*7.1,y*3.3,q*9); m.L(g,mv.inputs[0]); n=m.noise(3.4,det=8,ro=.66,vec=mv.outputs[0]); w=m.op('MULTIPLY',e,m.rng(n,.42,.70,0,.70)); m.set(Base_Color=m.mix(w,m.mix(m.rng(n,.3,.7),lin('ebe4d2'),lin('e0d6bd')),lin('857b66')),Roughness=m.rng(n,.3,.7,.18,.38),Subsurface_Weight=.12,Subsurface_Radius=(.05,.035,.02),Coat_Weight=.3,Coat_Roughness=.12,Normal=m.bump(m.noise(26,(1,8,1),det=5,vec=mv.outputs[0]),.05,.004)); return m
 LACK=M('lack'); fl=LACK.n('TexVoronoi',feature='F1'); fl.inputs['Scale'].default_value=95.; LACK.L(LACK.n('TexCoord').outputs['Object'],fl.inputs['Vector']); fs=LACK.n('SeparateColor'); LACK.L(fl.outputs['Color'],fs.inputs[0]); fk=LACK.rng(fs.outputs[0],.0,1.,.72,1.30)      # charcoal frost: dark grey, a breath of green, fine flakes under clear lacquer
-LACK.set(Base_Color=LACK.mix(fk,(.0,.0,.0),LACK.mix(LACK.rng(LACK.noise(1.1,det=4),.35,.65),(.118,.136,.130),(.136,.156,.149))),Metallic=.72,Roughness=LACK.rng(fs.outputs[1],0,1,.34,.60),Coat_Weight=1.,Coat_Roughness=LACK.rng(LACK.noise(1.6,det=9,ro=.68),.36,.74,.010,.060),Specular_IOR_Level=.3); LACK.L(LACK.bump(LACK.noise(55,(1,1,1),det=2),.012,.004),LACK.b.inputs['Coat Normal'])
+LACK.set(Base_Color=LACK.mix(fk,(.0,.0,.0),LACK.mix(LACK.rng(LACK.noise(1.1,det=4),.35,.65),(.094,.109,.110),(.108,.125,.126))),Metallic=.72,Roughness=LACK.rng(fs.outputs[1],0,1,.34,.60),Coat_Weight=1.,Coat_Roughness=LACK.rng(LACK.noise(1.6,det=9,ro=.68),.36,.74,.010,.060),Specular_IOR_Level=.3); LACK.L(LACK.bump(LACK.noise(55,(1,1,1),det=2),.012,.004),LACK.b.inputs['Coat Normal'])
 STRG=M('string'); STRG.set(Base_Color=(.60,.60,.60),Metallic=1.,Roughness=.20)
 def winding(name,col,pitch,ro=.22):      # wire round wire
     m=M(name); w=m.op('SINE',m.op('ADD',m.op('MULTIPLY',m.at('gx'),2*pi/pitch),m.at('gy'))); m.set(Base_Color=m.mix(m.rng(w,-1.,-.1),tuple(v*.30 for v in col),m.mix(m.rng(m.noise(5,det=6),.45,.75,0,.6),col,tuple(v*.55 for v in col))),Metallic=1.,Roughness=ro,Normal=m.bump(w,.9,.012)); return m
@@ -82,7 +82,7 @@ PK=[((528,411),(490,551)),((668,421),(657,563)),((831,432),(820,575))]
 for (tx,ty),(bx,by) in PK:
     q=stadium(tx,ty,bx,by,24); sheet(q,GZ-.004,GZ+.003,VOID,.001,1.8); sheet(q,GZ-.03,GZ+.135,COVERD,.03,.2,seg=6); sheet(q,GZ+.0,GZ+.185,COVER,.050,-.7,seg=8)
     for k in range(6):
-        f=k/5; x=tx+(bx-tx)*f; y=ty+(by-ty)*f; h=GZ+.185+(.022,.030,.062,.068,.030,.024)[k]; a,b,_=p2(x,y); turn([(.090,0),(.083,.0006)],VOID,a,b,GZ+.1853,36,GU); turn([(.078,GZ+.1),(.078,h-.014),(.068,h)],POLE,a,b,0,44,GU,(0,0,rnd.uniform(0,6)))
+        f=k/5; x=tx+(bx-tx)*f; y=ty+(by-ty)*f; h=GZ+.185+(.022,.030,.062,.068,.030,.024)[k]; a,b,_=p2(x,y); turn([(.090,0),(.083,.0006)],VOID,a,b,GZ+.1853,36,GU); turn([(.078,GZ+.1),(.078,h-.022),(.070,h-.008),(.052,h),(.046,h-.004),(.030,h-.003),(.024,h+.002),(.004,h+.003)],POLE,a,b,0,44,GU,(0,0,rnd.uniform(0,6)))
     ux,uy=tx-bx,ty-by; l=math.hypot(ux,uy); ux/=l; uy/=l
     for x,y in ((tx+ux*34,ty+uy*34),(bx-ux*34,by-uy*34)): phillips(*p2(x,y,GZ-.006),.074,CHROMEW,GU)
 # ---- knobs and the switch
@@ -95,7 +95,7 @@ sheet(stadium(506,764,544,732,2.3),GZ-.004,GZ+.0014,VOID,.0004)
 for x,y in ((573,708),(481,781)): phillips(*p2(x,y,GZ-.006),.074,CHROMEW,GU)
 q=SEL/4; tl=math.radians(16-32*q); a,b,_=p2(543-37*q,733+31*q); d=Vector((math.cos(math.radians(40)),math.sin(math.radians(40)),0))*math.sin(tl)+Vector((0,0,math.cos(tl))); e=d.to_track_quat('Z','Y').to_euler(); turn([(.030,-.05),(.030,.13)],STEEL,a,b,GZ,8,GU,e); turn([(.05,.115),(.098,.135),(.108,.19),(.108,.235),(.104,.245),(.105,.255),(.086,.50),(.072,.585),(.045,.620),(.01,.63)],TIP,a,b,GZ,56,GU,e)
 # ---- the bridge: plate, six screws, bent saddles, springs, the bent-up end
-bp=np.array([(322,368),(427,368),(435,371),(438,380),(430,564),(427,571),(420,574),(389,574),(386,577),(385,590),(380,594),(322,592),(317,587),(318,373)]); sheet(bp,0,.115,CHROMEW,.016,0,'plate',6); BR=.115; a,b,_=p2(350,565); turn([(.118,.0004),(.106,.003),(.092,-.004),(.090,-.10),(.01,-.10)],DCHROME,a,b,BR+.0008,40,GU); turn([(.090,0),(.01,.0005)],VOID,a,b,BR+.0012,40,GU)
+bp=np.array([(322,368),(427,368),(435,371),(438,380),(430,564),(427,571),(420,574),(389,574),(386,577),(385,590),(380,594),(322,592),(317,587),(318,373)]); sheet(bp,0,.115,POLISH,.016,0,'plate',6); BR=.115; a,b,_=p2(350,565); turn([(.118,.0004),(.106,.003),(.092,-.004),(.090,-.10),(.01,-.10)],DCHROME,a,b,BR+.0008,40,GU); turn([(.090,0),(.01,.0005)],VOID,a,b,BR+.0012,40,GU)
 sy=[400,428,456,485,513,541]
 for i in range(6): phillips(*p2(427.5-.02*i,387+33.6*i,BR+.012),.088,CHROME,GU,h=.62)
 for k,y in enumerate(sy):
@@ -113,22 +113,22 @@ for k,y in enumerate(sy): turn([(.072,0),(.072,.02),(.055,.055),(.02,.070),(.004
 t_=np.linspace(0,2*pi,320,endpoint=False); el=np.array([(JX+u*JC-v*JS,JY+u*JS+v*JC) for u,v in zip(101*np.cos(t_),(40+8*np.cos(t_))*np.sin(t_))])
 def fj(D,X,Y):
     u=(X-JX)*JC+(Y-JY)*JS; v=-(X-JX)*JS+(Y-JY)*JC; r=7.; t=np.clip(D,0,r); z=np.sqrt(np.maximum(0,r*r-(r-t)**2))/100+.02; w=np.where(u>4,27.,27.-14.*np.clip((4-u)/76,0,1)**1.5); wall=np.clip((55-u)/44,0,1); tr=np.clip((u+76)/80,0,1)**.75; dep=.56*np.minimum(st(0,1,wall)*.55+wall*.45,tr); cr=np.clip(1-(np.abs(v)/w)**np.where(u>10,6.,2.6),0,1)**.55; lip=.022*np.exp(-((np.abs(v)-w-2.5)/2.6)**2)*(u<56)*(u>-78); return z-dep*cr+lip
-height(el,fj,CHROME,.8 if fine else 1.4,'jack'); uu=27.; jx,jy=JX+uu*JC,JY+uu*JS; nj=Vector((-JC*.62,JS*.62,.78)); e=nj.to_track_quat('Z','Y').to_euler(); a,b,_=p2(jx,jy); turn([(.165,-.02),(.165,.045),(.150,.058),(.118,.060)],CHROME,a,b,-.235,6,GU,e,None,'nut',20); turn([(.118,.02),(.118,.086),(.100,.100),(.082,.098),(.076,.06),(.074,-.10)],STEEL,a,b,-.235,40,GU,e); turn([(.075,0),(.002,.001)],VOID,a,b,-.225,30,GU,e)
+height(el,fj,POLISH,.8 if fine else 1.4,'jack'); uu=27.; jx,jy=JX+uu*JC,JY+uu*JS; nj=Vector((-JC*.62,JS*.62,.78)); e=nj.to_track_quat('Z','Y').to_euler(); a,b,_=p2(jx,jy); turn([(.165,-.02),(.165,.045),(.150,.058),(.118,.060)],CHROME,a,b,-.235,6,GU,e,None,'nut',20); turn([(.118,.02),(.118,.086),(.100,.100),(.082,.098),(.076,.06),(.074,-.10)],STEEL,a,b,-.235,40,GU,e); turn([(.075,0),(.002,.001)],VOID,a,b,-.225,30,GU,e)
 for u in (84,-86): phillips(*p2(JX+u*JC,JY+u*JS,.082),.080,CHROME,GU)
 # ---- the neck: roasted maple, black dots, 22 frets
 XE=2140; ny=lambda x,f:(436+(x-896)*.0735)+((584+(x-896)*.0555)-(436+(x-896)*.0735))*f; NZ=.40; arch=lambda f:-.055*(2*f-1)**2; LS,XN=1797.,392.; fret=lambda n:XN+LS*2**(-n/12)
 def neck():
-    ppu=200 if fine else 100; x0,x1=876,XE; w,h=int((x1-x0)/100*ppu),int(1.9*ppu); X,F=np.meshgrid(np.linspace(x0,x1,w,dtype='f4')/100,np.linspace(0,1,h,dtype='f4')); c,hh,ro=Q.maple(X,F*1.6,ppu); strg=np.zeros_like(X)      # greyed where the fingers were, grime along the frets
+    ppu=200 if fine else 100; x0,x1=864,XE; w,h=int((x1-x0)/100*ppu),int(1.9*ppu); X,F=np.meshgrid(np.linspace(x0,x1,w,dtype='f4')/100,np.linspace(0,1,h,dtype='f4')); c,hh,ro=Q.maple(X,F*1.6,ppu); strg=np.zeros_like(X)      # greyed where the fingers were, grime along the frets
     for k in range(6): strg+=np.exp(-((F-(.075+.17*k))/.050)**2)
     for n in range(1,23): d=(X*100-fret(n)); c=Q.lerp(c,(.050,.022,.010),.72*np.exp(-(np.abs(d)/3.2)**1.3)); mid=np.exp(-(((d+(fret(n)-fret(n-1))*-.5)/((fret(n-1)-fret(n))*.33))**2)); g=np.clip(.42*mid*strg*(.55+.45*Q.field(X.shape,.4*ppu,.2*ppu,n,2)),0,.6); c=Q.lerp(c,(.150,.085,.045),g)
     edge=np.clip(1-np.minimum(F,1-F)/.05,0,1); c=c*(1-.35*edge)[...,None]; m=M('maple'); col,_=m.picture(c[::-1],True); _,a=m.picture(np.stack([hh,ro,ro],-1)[::-1]); m.set(Base_Color=col,Roughness=m.rng(a[1],0,1,.22,.42),Normal=m.bump(a[0],.30,.012),Coat_Weight=.35,Coat_Roughness=.16)
-    ed=[0,.4,1.,1.7,2.4]; wd=148.; hl=spl([(897,436),(886,468),(880,510),(884,553),(893,584)],400,False); fs_=sorted([q/wd for q in ed]+list(np.linspace(.03,.97,46))+[1-q/wd for q in ed]); us=np.array(ed+[4,7,11,16,24]+list(np.linspace(32,1262,110))); V=[]
-    for f in fs_: yy=436+f*148; xl=float(np.interp(yy,hl[:,1],hl[:,0])); xx=xl+us; D=np.minimum(us,min(f,1-f)*wd); t=np.clip(D,0,2.4); e=(np.sqrt(np.maximum(0,2.4**2-(2.4-t)**2))-2.4)/100; V.append(np.stack([xx/100,-ny(xx,f)/100,NZ+e+arch(f)],-1))
+    ed=[0,.4,1.,1.7,2.4]; wd=148.; fs_=sorted([q/wd for q in ed]+[q for q in np.linspace(.022,.11,10)]+list(np.linspace(.13,.87,38))+[1-q for q in np.linspace(.022,.11,10)]+[1-q/wd for q in ed]); us=np.array(ed+[4,7,11,16,24]+list(np.linspace(32,1262,110))); V=[]
+    for f in fs_: yy=436+f*148; rc=15.; tc=min(rc,min(f,1-f)*wd); xl=874.+rc-math.sqrt(max(0.,rc*rc-(rc-tc)**2)); xx=xl+us; D=np.minimum(us,min(f,1-f)*wd); t=np.clip(D,0,2.4); e=(np.sqrt(np.maximum(0,2.4**2-(2.4-t)**2))-2.4)/100; V.append(np.stack([xx/100,-ny(xx,f)/100,NZ+e+arch(f)],-1))
     V=np.array(V); cu=(V[...,0]*100-x0)/(x1-x0); cv=np.array(fs_)[:,None]*np.ones_like(cu); grid(V[::-1],m,'neck',par=GU,cu=cu[::-1],cv=cv[::-1])
     for row,q in ((V[0][::-1],.5),(V[:,0],.5),(V[-1],.5)): W_=np.stack([row,row*(1,1,0)+(0,0,NZ-.23),row*(1,1,0)+(0,0,.0)]); grid(W_,m,'neckside',par=GU,cu=np.repeat(((row[:,0]*100-x0)/(x1-x0))[None],3,0),cv=np.full(W_.shape[:2],q))
 neck()
 for n in range(1,23): f=np.linspace(-.006,1.006,30); x=fret(n)+(f-.5)*-3.2; tube(np.stack([x/100,-ny(x,f)/100,NZ+.004+arch(np.clip(f,0,1))-.010*(np.abs(f-.5)>.497)],-1),.031,STEEL,'fret',n=10,par=GU)
-DOT=M('dot'); DOT.set(Base_Color=(.0060,.0055,.0052),Roughness=.30,Coat_Weight=.3)
+DOT=M('dot'); DOT.set(Base_Color=(.0170,.0175,.0195),Roughness=.30,Coat_Weight=.3)
 for n in (21,19,17,15,12,9): x=(fret(n)+fret(n-1))/2; [turn([(.090,-.03),(.090,.004),(.086,.0052),(.002,.0054)],DOT,*p2(x,ny(x,f))[:2],NZ+arch(f),44,GU) for f in ((.5,) if n!=12 else (.27,.73))]
 rs=(2.35,1.95,1.55,1.12,.92,.76)      # thick strings: C standard
 for k in range(6):
@@ -256,14 +256,20 @@ def gobo():
     C_=[Lp+(np.array((x,y,0.))-Lp)*k for x,y in ((Q.RX[0],Q.RY[0]),(Q.RX[1],Q.RY[0]),(Q.RX[1],Q.RY[1]),(Q.RX[0],Q.RY[1]))]; me=bpy.data.meshes.new('gobo'); me.from_pydata([tuple(map(float,v)) for v in C_],[],[(0,1,2,3)]); u=me.uv_layers.new(); [setattr(u.data[i],'uv',v) for i,v in enumerate(((0,0),(1,0),(1,1),(0,1)))]; me.materials.append(m); o=put(me,'gobo'); o.visible_camera=o.visible_diffuse=o.visible_glossy=o.visible_transmission=False; return o
 GB=gobo(); CWIN=coll('window',GT+[GB]); CAW=coll('window on the amp',AMP_+[GB]); LQ=('body','side'); CMET=coll('all but lacquer and wall',[o for o in GT if o.name.split('.')[0] not in LQ+('wall',)]); CRIM=coll('all but the wall',[o for o in GT if o.name.split('.')[0]!='wall']); CFAR=coll('the guitar',[o for o in GT if o.name.split('.')[0] not in ('wall','film','shot','pane','panerim','steplight')])
 def lamp(l,rec=None,blk=None): l.light_linking.receiver_collection=rec; l.light_linking.blocker_collection=blk or CALL; return l
-if not DRY: lamp(area((-15.,19.,20.),(0.,0.,0.),.22,.22,33000,(.965,.985,1.),False),CG,CWIN); lamp(area((-15.,19.,20.),(0.,0.,0.),.30,.30,30000,(.965,.985,1.),False),CA,CAW)      # the window
-lamp(area((-9.,12.,11.),(-.5,-.2,.2),3.2,3.2,110,(.80,.90,1.),False),CG); lamp(area((-9.5,11.,12.),(-.5,-.2,.2),2.2,3.,170,(.92,.96,1.)),CMET)      # what the room gives back
-lamp(area((1.,15.5,4.6),(0,2.5,.0),21.,.45,330,(.84,.93,1.)),CRIM); lamp(area((-15.5,1.5,4.2),(-7.,1.,0),.45,9.,170,(.92,.96,1.)),CRIM); lamp(area((13.,4.,7.),(4.,0.,.3),3.,5.,170,(.70,.83,1.)),CFAR)      # thin lights behind: the edge of the lacquer
+if not DRY: lamp(area((-15.,19.,20.),(0.,0.,0.),.22,.22,33000,(1.,.985,.960),False),CG,CWIN); lamp(area((-15.,19.,20.),(0.,0.,0.),.30,.30,30000,(.965,.985,1.),False),CA,CAW)      # the window
+lamp(area((-9.,12.,11.),(-.5,-.2,.2),3.2,3.2,230,(.97,.985,1.),False),CG); lamp(area((-9.5,11.,12.),(-.5,-.2,.2),2.2,3.,260,(.97,.985,1.)),CMET)      # what the room gives back
+lamp(area((1.,15.5,4.6),(0,2.5,.0),21.,.45,330,(.93,.97,1.)),CRIM); lamp(area((-15.5,1.5,4.2),(-7.,1.,0),.45,9.,170,(.92,.96,1.)),CRIM); lamp(area((13.,4.,7.),(4.,0.,.3),3.,5.,170,(.88,.95,1.)),CFAR)      # thin lights behind: the edge of the lacquer
 lamp(area((-24.,8.,17.),(0.,-3.2,.3),.75,.75,9500,(.975,.985,1.),False),CA); lamp(area((-8.5,3.,9.5),(0.,-3.2,.3),4.,1.6,420,(1.,.985,.96)),CA); lamp(area((3.,-13.,8.),(1.,-3.,.2),9.,2.,120,(1.,.95,.88)),CA); lamp(area((2.,9.,5.5),(0.,-3.,.3),14.,.7,420,(.86,.94,1.)),CA)
 FL=lamp(area((-5.6,-9.,6.),(-5.3,-.3,.2),2.6,1.6,120,(1.,.97,.92)),ONK,ONK)
-l=area((4.6,1.2,1.4),(3.2,.6,.3),6.5,1.6,9*(1+.8*EM),(1.,.24,.04),False); lamp(l,CG)      # the eyes on the strings and the frets
+l=area((4.6,1.2,1.4),(3.2,.6,.3),6.5,1.6,3.5*(1+1.6*EM),(1.,.24,.04),False); lamp(l,CG)      # the eyes on the strings and the frets
 def room():
     h,w=800,1100; im=bpy.data.images.new('room',w,h,float_buffer=True); z=np.ones((h,w,4),'f4'); z[...,:3]=Q.room(w,h); im.pixels.foreach_set(z[::-1].ravel()); im.pack(); k=bpy.data.materials.new('room'); k.use_nodes=True; nt=k.node_tree; nt.nodes.clear(); n=nt.nodes.new; e=n('ShaderNodeEmission'); t=n('ShaderNodeTexImage'); t.image=im; o_=n('ShaderNodeOutputMaterial'); nt.links.new(t.outputs[0],e.inputs[0]); e.inputs[1].default_value=1.4; nt.links.new(e.outputs[0],o_.inputs[0]); me=bpy.data.meshes.new('room'); me.from_pydata([(-15,-8,17),(15,-8,17),(15,14,17),(-15,14,17)],[],[(0,1,2,3)]); u=me.uv_layers.new(); [setattr(u.data[i],'uv',v) for i,v in enumerate(((0,0),(1,0),(1,1),(0,1)))]; me.materials.append(k); q=put(me,'room'); q.visible_camera=q.visible_diffuse=q.visible_shadow=False
+def of_guitar(o):
+    while o: 
+        if o is GU: return True
+        o=o.parent
+    return False
+if what=='gtr': [setattr(o,'is_holdout',True) for o in s.objects if o.type=='MESH' and not of_guitar(o)]
 if what=='mask': [setattr(o,'is_holdout',True) for o in s.objects if o.name.split('.')[0]=='wall']
 room(); world((.030,.036,.042),.35)
 cam=bpy.data.cameras.new('c'); cam.sensor_width=36; cam.lens=36*DIST/15.; co=bpy.data.objects.new('c',cam); s.collection.objects.link(co); s.camera=co; co.location=(0,-math.sin(TILT)*DIST,math.cos(TILT)*DIST); co.rotation_euler=(TILT,0,0); cam.dof.use_dof=True; cam.dof.focus_distance=DIST-.05; cam.dof.aperture_fstop=5.

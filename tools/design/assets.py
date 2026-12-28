@@ -1,4 +1,4 @@
-"""The plugin's pictures from the renders of scene.py: assets.py DIR ../../res/gui [SCALE]      (DIR: dark.exr lit.exr mask.exr sel0..4.exr smoke.npy)
+"""The plugin's pictures from the renders of scene.py: assets.py DIR ../../res/gui [SCALE]      (DIR: dark.exr lit.exr mask.exr gtr.exr sel0..4.exr smoke.npy)
 panel.jpg: at rest, with everything that is written on it; lit.jpg: the same with everything alight; ground.png: where the bare wall is (in front of it the smoke drifts); smoke.jpg: its 96 pictures, 12 x 8;
 smokelight.png: the light it stands in; sel0..4.png: the pickup switch. What turns or changes (figures, names of the patterns, display) is drawn by the plugin."""
 import sys,os,math,re,numpy as np,cv2,OpenEXR
@@ -23,9 +23,10 @@ sh=lambda m,dy,dx:cv2.warpAffine(m,np.float32([[1,0,dx],[0,1,dy]]),(m.shape[1],m
 fib=Q.field((H,W),5*K,5*K,3,3).astype('f4'); wear=Q.field((H,W),2.2*K*3,2.2*K*3,8,3).astype('f4'); yy,xx=np.mgrid[0:H,0:W].astype('f4'); grain=cv2.GaussianBlur(np.random.default_rng(2).normal(size=(H,W)).astype('f4'),(0,0),.55*K)[...,None]; grain*=.0085/grain.std()
 aces=lambda z:np.clip((z*(2.51*z+.03))/(z*(2.43*z+.59)+.14),0,1)**(1/2.2); ux,uy=(xx+.5)/W-.5,(yy+.5)/H-.5; vig=1-.46*Q.st(.40,.95,np.sqrt(ux**2*1.1+uy**2*1.05)*1.35)[...,None]
 def bloom(z): m=cv2.resize(np.minimum(np.maximum(z-.80,0),5.)*np.array([1.,.72,.5],'f4'),(max(1,int(W/(4*K))),max(1,int(H/(4*K)))),interpolation=cv2.INTER_AREA); b=sum(w*cv2.GaussianBlur(m,(0,0),q) for q,w in ((1.4,.16),(5,.14),(16,.12),(42,.08))); return cv2.resize(b.astype('f4'),(W,H),interpolation=cv2.INTER_CUBIC)
-def grade(z):      # the film: nearly black and white; only embers keep their colour, the lacquer its breath of green, the wood remembers a little
-    l=(z@np.array([.30,.59,.11],'f4'))[...,None]; e=((z[...,:1]-z[...,2:])/np.maximum(z[...,:1],1e-4)); keep=.42+.58*Q.st(.80,.955,e)+.38*Q.st(.0,.05,(z[...,1:2]-z[...,:1])/np.maximum(l,1e-4)); g=l*np.array([.985,1.,1.012],'f4'); return g+(z-g)*keep
-show=lambda z,bl,v:aces(1.04*np.maximum((grade(z)+bl)*v,0)**1.10)
+GT=None
+def grade(z,G=None):      # the film: black and white, but embers and the guitar keep their colours; G = where the guitar is
+    l=(z@np.array([.30,.59,.11],'f4'))[...,None]; e=((z[...,:1]-z[...,2:])/np.maximum(z[...,:1],1e-4)); keep=.42+.58*Q.st(.80,.955,e)+.38*Q.st(.0,.05,(z[...,1:2]-z[...,:1])/np.maximum(l,1e-4)); g=l*np.array([.985,1.,1.012],'f4'); G=GT if G is None and GT is not None and GT.shape[:2]==z.shape[:2] else G; keep=keep if G is None else np.maximum(keep,G*(.66+.34*Q.st(.05,.45,l))); return g+(z-g)*keep
+show=lambda z,bl,v,G=None:aces(1.04*np.maximum((grade(z,G)+bl)*v,0)**1.10)
 save=lambda im,n,q=91:Image.fromarray((np.clip(im,0,1)*255+.5).astype('u1')).save(OUT+'/'+n,**(dict(quality=q,subsampling=0) if n.endswith('jpg') else {}))
 CREAM=np.array([.80,.765,.66],'f4')
 # ---------------------------------------------------------------- what is written
@@ -42,9 +43,10 @@ for i in range(12): x,_=U(FX0+FIELD*(i+.5),sum(STRIP)/2,SZ); y=U(0,sum(STRIP)/2,
 for y,t in zip(LAMPY,('DOUBLE','SOLO','MPE','SPREAD')): put(print_,1281,y,t,16.,1.4,'l')
 tag=Image.open(H_+'/../../res/swtdr34mz-tag.png').convert('RGBA').split()[3]; w=int(190*k); tag=tag.resize((w,int(tag.height*w/tag.width)),Image.LANCZOS); print_.paste(tag,(int(1346*k-w/2),int(908*k-tag.height/2)))
 print_,keyp,cap=down(print_),down(keyp),down(cap)
+GT=np.clip(load('gtr')[...,3:],0,1) if os.path.exists(D+'/gtr.exr') else None; INK=np.zeros((H,W,3),'f4')+np.array([.0115,.0100,.0080],'f4'); iy,ix=np.mgrid[0:H,0:W]; INK[(np.abs(ix/K-296)<34)&(np.abs(iy/K-383)<14)]=(.190,.112,.022)      # VOLUME is written in gold
 def write(z,lit):
     lum=Gs(z.max(-1),14*K); L=(.34+.9*lum/(lum+.20))[...,None]; e=np.clip(sh(print_,-1.0*K,-.8*K)-print_,0,1)[...,None]; z=z*(1-.6*e); m=(print_*np.clip(1-.62*np.clip(wear-1.05,0,1)+.05*fib,0,1))[...,None]; z=z*(1-m)+m*CREAM*(1+.08*fib[...,None])*L*.80      # printed, rubbed off here and there
-    m=cap[...,None]; z=z*(1-.96*m)+m*np.minimum(z*np.array([.10,.085,.07],'f4'),.020); e=np.clip(sh(cap,.9*K,.7*K)-cap,0,1)[...,None]; z=z*(1+.22*e); e=np.clip(sh(cap,-.6*K,-.5*K)-cap,0,1)[...,None]; z=z*(1-.20*e)      # engraved, filled with black
+    m=cap[...,None]; z=z*(1-.96*m)+m*np.minimum(np.where(INK[...,:1]>.1,z*np.array([.22,.13,.028],'f4'),z*np.array([.10,.085,.07],'f4')),INK*np.where(INK[...,:1]>.1,1.,1.8)); e=np.clip(sh(cap,.9*K,.7*K)-cap,0,1)[...,None]; z=z*(1+.22*e); e=np.clip(sh(cap,-.6*K,-.5*K)-cap,0,1)[...,None]; z=z*(1-.20*e)      # engraved, filled with black
     m=(keyp*np.clip(1-.45*np.clip(wear-1.2,0,1),0,1))[...,None]; ink=np.array([.030,.0045,.0008],'f4') if lit else CREAM*.62*(1+.06*fib[...,None]); return z*(1-.96*m)+ink*.96*m
 # ---------------------------------------------------------------- the smoke in its light: the blind cuts it into sheets, the eyes warm it
 SX0,SY0,SW,SH=440,0,1060,582; smoke=np.load(D+'/smoke.npy') if os.path.exists(D+'/smoke.npy') else np.zeros((96,291,530),'f4'); GO=Q.gobo(24,False); EY=((1080.,109.),(1287.,109.))
