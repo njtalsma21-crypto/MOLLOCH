@@ -25,7 +25,9 @@ aces=lambda z:np.clip((z*(2.51*z+.03))/(z*(2.43*z+.59)+.14),0,1)**(1/2.2); ux,uy
 def bloom(z): hot=Q.st(.80,.955,(z[...,:1]-z[...,2:])/np.maximum(z[...,:1],1e-4)); m=cv2.resize(np.minimum(np.maximum(z-.80,0),5.)*(hot*np.array([1.,.72,.5],'f4')+(1-hot)*.45),(max(1,int(W/(4*K))),max(1,int(H/(4*K)))),interpolation=cv2.INTER_AREA); b=sum(w*cv2.GaussianBlur(m,(0,0),q) for q,w in ((1.4,.16),(5,.14),(16,.12),(42,.08))); return cv2.resize(b.astype('f4'),(W,H),interpolation=cv2.INTER_CUBIC)
 GT=None
 def grade(z,G=None):      # the film: black and white, but embers and the guitar keep their colours; G = where the guitar is
-    l=(z@np.array([.30,.59,.11],'f4'))[...,None]; e=((z[...,:1]-z[...,2:])/np.maximum(z[...,:1],1e-4)); keep=.42+.58*Q.st(.80,.955,e)+.38*Q.st(.0,.05,(z[...,1:2]-z[...,:1])/np.maximum(l,1e-4)); g=l*np.array([.985,1.,1.012],'f4'); G=GT if G is None and GT is not None and GT.shape[:2]==z.shape[:2] else G; keep=keep if G is None else np.maximum(keep,G*(.72+.28*Q.st(.05,.45,l)+.30*Q.st(.16,.34,(z[...,:1]-z[...,1:2])/np.maximum(z[...,1:2],1e-4)))); return g+(z-g)*keep
+    l=(z@np.array([.30,.59,.11],'f4'))[...,None]; e=((z[...,:1]-z[...,2:])/np.maximum(z[...,:1],1e-4)); keep=.42+.58*Q.st(.80,.955,e)+.38*Q.st(.0,.05,(z[...,1:2]-z[...,:1])/np.maximum(l,1e-4)); g=l*np.array([.985,1.,1.012],'f4'); G=GT if G is None and GT is not None and GT.shape[:2]==z.shape[:2] else G; WD=None if G is None else G*Q.st(.16,.34,(z[...,:1]-z[...,1:2])/np.maximum(z[...,1:2],1e-4))*(1-Q.st(.80,.955,e)); keep=keep if G is None else np.maximum(keep,G*(.72+.28*Q.st(.05,.45,l)+.02*WD)); o=g+(z-g)*keep
+    if G is None: return o
+    cr=G*Q.st(.004,.030,(z[...,:1]-z[...,1:2])/np.maximum(l,1e-4)); o=o*(1+cr*np.array([.028,-.006,-.020],'f4')); o[...,2:]+=WD*.17*np.maximum(o[...,1:2]-o[...,2:],0); o*=1+.42*WD*np.array([1.,1.07,1.],'f4'); return o      # the photo's cream and honey
 show=lambda z,bl,v,G=None:aces(1.04*np.maximum((grade(z,G)+bl)*v,0)**1.10)
 save=lambda im,n,q=91:Image.fromarray((np.clip(im,0,1)*255+.5).astype('u1')).save(OUT+'/'+n,**(dict(quality=q,subsampling=0) if n.endswith('jpg') else {}))
 CREAM=np.array([.80,.765,.66],'f4')
