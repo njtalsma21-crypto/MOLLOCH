@@ -1,8 +1,11 @@
 # Changes
 
 ## Unreleased
-- [major] The first version: an electric guitar tuned down to C, for slow and dark music. Real strings recorded note by note, with palm mutes, slides and dead strings
+
+## 1.0
+- The first version: an electric guitar tuned down to C, for slow and dark music. Real strings recorded note by note, with palm mutes, slides and dead strings
 - Neck pickup for single notes, bridge pickup for chords: a switch on the guitar and two keys of your keyboard change over while you play
 - The mod wheel makes it sway: a tremolo from side to side or in the middle, free or in time with the song
 - One DRIVE knob from clean to rough, behind the amp a dark echo and a hall that rings up to eighteen seconds
 - Sixteen patterns in time with the song, single notes slide into each other with F0, MPE
+
