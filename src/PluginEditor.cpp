@@ -15,7 +15,7 @@ const Colour EMBER(0xffff8438), HOT(0xffffd9a8), INK(0xffff9a58), CREAM(0xffdcd4
 constexpr int rowK[16] = { FRET, NOISE, VIB, HUMAN, SWING, RATE, DEPTH, WAVE, DRIVE, BASS, MID, TREBLE, REPEATS, DELAY, DECAY, HALL };
 const juce::Rectangle<int> DISPLAY(1235, 676, 222, 44), PREV(1235, 676, 34, 44), NEXT(1423, 676, 34, 44), SAVE(1382, 733, 66, 26), NAME(1269, 676, 154, 44);
 struct Group { const char *name; int from, to, row; }; constexpr Group GROUPS[] = { { "HAND", 0, 2, 0 }, { "GROOVE", 3, 4, 0 }, { "TREMOLO", 5, 7, 0 }, { "AMP", 0, 3, 1 }, { "DELAY", 4, 5, 1 }, { "HALL", 6, 7, 1 } };
-constexpr float TITLE[2] = { 662, 805 }; constexpr int LAMPX = 1262, LAMPY[5] = { 744, 773, 802, 831, 860 }; constexpr float FROM = -135, SPAN = 270;
+constexpr float TITLE[2] = { 662, 805 }; constexpr int LAMPX = 1262, LAMPY[5] = { 744, 773, 802, 831, 860 }, HOLDX = 1386; constexpr float FROM = -135, SPAN = 270;
 juce::Point<float> pt(places::At a) { return { a.x, a.y }; }
 const juce::StringArray OCT { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
 juce::String keyName(int n) { return OCT[n % 12] + juce::String(n / 12 - 2); }
@@ -121,7 +121,7 @@ void Pad::mouseUp(const juce::MouseEvent &) { if (held) panel.proc.fromPanel(juc
 void Pad::mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDetails &w) { if (kind == SLOT) panel.turn(this, S1 + which, -swtd::wheelSteps(this, w)); }
 
 Lamp::Lamp(Panel &p, int pr) : param(pr), panel(p) { setMouseCursor(juce::MouseCursor::PointingHandCursor); setTitle(DEF[pr].name); }
-int Lamp::piece(int p) { return p == TWICE ? 0 : p == SOLO ? 1 : p == MPE ? 2 : p == SPREAD ? 3 : p == LOWKEYS ? 4 : p == SYNC ? 5 : 6; }
+int Lamp::piece(int p) { return p == TWICE ? 0 : p == SOLO ? 1 : p == MPE ? 2 : p == SPREAD ? 3 : p == LOWKEYS ? 4 : p == SYNC ? 5 : p == MONO ? 6 : 7; }
 void Lamp::tick(float dt) { const float to = panel.proc.value(param) > .5f ? 1.0f : 0.0f; glow = glow < 0 ? to : glow + (to - glow) * juce::jmin(1.0f, dt * 14); if (std::abs(glow - to) < 0.01f) glow = to; if (std::abs(glow - shown) > 0.004f || panel.proc.midiLearn.isLearning(panel.proc.param(param)->getParameterIndex())) repaint(); }
 void Lamp::paint(juce::Graphics &g)
 {
@@ -243,7 +243,7 @@ Panel::Panel(GuitarProcessor &p) : proc(p), stage(*this), steps(*this)
     { int i = 0; for (int pr : { VOL, TONE, MUTE }) { knob(pr, pt(places::GKNOB[i]), .5f, i); i++; } } for (int i = 0; i < 16; i++) knob(rowK[i], pt(places::KNOB[i]), 1, i);
     auto pad = [&](Pad::Kind kd, int i, int piece) { auto *q = pads.add(new Pad(*this, kd, i)); q->setBounds(place(piece)); addAndMakeVisible(q); };
     for (int i : { 0, 1, 4 }) pad(Pad::PLAY, i, BLOCK + i); for (int i = 0; i < 2; i++) pad(Pad::COIL, i, BLOCK + 2 + i); for (int i = 0; i < 7; i++) pad(Pad::LOW, i, BLOCK + 5 + i); pad(Pad::HAND, 0, FRAME); for (int i = 0; i < 4; i++) pad(Pad::SLOT, i, FRAME + 1 + i);
-    { int i = 0; for (int pr : { TWICE, SOLO, MPE, SPREAD, LOWKEYS }) { auto *a = lamps.add(new Lamp(*this, pr)); a->setBounds(LAMPX - 20, LAMPY[i++] - 14, pr == TWICE || pr == SPREAD ? 118 : pr == LOWKEYS ? 136 : 90, 28); addAndMakeVisible(a); } for (int pr : { SYNC, MONO }) { auto *a = lamps.add(new Lamp(*this, pr)); a->setBounds(pr == SYNC ? 767 : 1115, 650, 70, 24); addAndMakeVisible(a); } }
+    { int i = 0; for (int pr : { TWICE, SOLO, MPE, SPREAD, LOWKEYS }) { auto *a = lamps.add(new Lamp(*this, pr)); a->setBounds(LAMPX - 20, LAMPY[i++] - 14, pr == TWICE || pr == SPREAD ? 118 : pr == LOWKEYS ? 126 : 90, 28); addAndMakeVisible(a); } { auto *a = lamps.add(new Lamp(*this, HOLD)); a->setBounds(HOLDX - 18, LAMPY[4] - 14, 84, 28); addAndMakeVisible(a); } for (int pr : { SYNC, MONO }) { auto *a = lamps.add(new Lamp(*this, pr)); a->setBounds(pr == SYNC ? 767 : 1115, 650, 70, 24); addAndMakeVisible(a); } }
     steps.setBounds(791, 432, 682, 34); addAndMakeVisible(steps);
     for (int i = 0; i < 3; i++) { auto *q = words.add(new Words(*this, i == 2 ? ECHO : i ? SPEED : SHAPE)); if (i == 2) q->setBounds(832, 793, 54, 24); else q->setBounds(1341, i ? 504 : 466, 132, 29); addAndMakeVisible(q); }
     help.withManual(kManual, "MOLLOCH"); help.setBounds(1382, 817, 28, 28); addAndMakeVisible(help); kofi.setBounds(1420, 817, 28, 28); addAndMakeVisible(kofi);
@@ -259,7 +259,7 @@ std::vector<szoom::Section> Panel::sections()
 juce::Rectangle<int> Panel::place(int i)
 {
     auto box = [](places::At a, int w, int h) { return juce::Rectangle<int>(juce::roundToInt(a.x) - w / 2, juce::roundToInt(a.y) - h / 2, w, h); };
-    return i < FRAME ? box(places::BLOCK[i], 122, 62) : i < STEP ? box(places::FRAME[i - FRAME], 118, 84) : i < LAMP ? box({ places::STEP0 + places::STEPX * (float)(i - STEP), places::STEPY }, 20, 30) : i < LAMP + 5 ? box({ (float)LAMPX, (float)LAMPY[i - LAMP] }, 34, 28) : i < DIAL ? box(places::MINI[i - LAMP - 5], 30, 24) : box(places::KNOB[i - DIAL], 140, 140);
+    return i < FRAME ? box(places::BLOCK[i], 122, 62) : i < STEP ? box(places::FRAME[i - FRAME], 118, 84) : i < LAMP ? box({ places::STEP0 + places::STEPX * (float)(i - STEP), places::STEPY }, 20, 30) : i < LAMP + 5 ? box({ (float)LAMPX, (float)LAMPY[i - LAMP] }, 34, 28) : i == LAMP + 7 ? box({ (float)HOLDX, (float)LAMPY[4] }, 34, 28) : i < DIAL ? box(places::MINI[i - LAMP - 5], 30, 24) : box(places::KNOB[i - DIAL], 140, 140);
 }
 void Panel::shine(juce::Graphics &g, const juce::Component &c, int i, float o) const { const auto &im = look().piece[i]; if (o <= 0.004f || !im.isValid()) return; g.setOpacity(juce::jmin(1.0f, o)); g.drawImage(im, (place(i) - c.getPosition()).toFloat()); g.setOpacity(1); }
 void Panel::fit(double s, double near)

@@ -47,7 +47,7 @@ public:
 private:
     void choose(); Panel &panel; float glow = -1, shown = -1; bool held = false; juce::String seen;
 };
-class Lamp : public juce::Component       /* DOUBLE, SOLO, MPE, SPREAD, LOW KEYS, and the tremolo's SYNC and MONO: a small lamp, its name beside it */
+class Lamp : public juce::Component       /* DOUBLE, SOLO, MPE, SPREAD, LOW KEYS, HOLD, and the tremolo's SYNC and MONO: a small lamp, its name beside it */
 {
 public:
     Lamp(Panel &, int param);
@@ -108,7 +108,7 @@ public:
     GuitarProcessor &proc; juce::Typeface::Ptr face;
     juce::OwnedArray<Control> controls; juce::OwnedArray<Pad> pads; juce::OwnedArray<Lamp> lamps; juce::OwnedArray<Words> words; Stage stage; Steps steps;
     Coffee kofi; Help help { "molloch" };
-    enum { BLOCK = 0, FRAME = 12, STEP = 17, LAMP = 49, DIAL = 56, PIECES = 72 };
+    enum { BLOCK = 0, FRAME = 12, STEP = 17, LAMP = 49, DIAL = 57, PIECES = 73 };
     struct Look { juce::Image dark, piece[PIECES], coil[PIECES - DIAL]; std::vector<float> turn, far; double px = 0; int made = 0; };      /* coil: the lit ring as pixels; turn, far: where each of them lies on it */
     static juce::Rectangle<int> place(int piece);      /* what is cut out of the lit picture */
     void shine(juce::Graphics &, const juce::Component &, int piece, float opacity) const;

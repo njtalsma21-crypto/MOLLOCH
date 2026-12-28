@@ -43,6 +43,7 @@ for (x,y),t in zip(GKN,('VOLUME','TONE','MUTE')): a,b=G_(x,y,.096+.386); put(cap
 LOW=('OPEN','MUTE','NECK','BRIDGE','DEAD','SLIDE','RING','STOP','DOWN','UP','KNOCK','SCRATCH'); KEYS=('C0','C#0','D0','D#0','E0','F0','F#0','G0','G#0','A0','A#0','B0')
 for i in range(12): x,_=U(FX0+FIELD*(i+.5),sum(STRIP)/2,SZ); y=U(0,sum(STRIP)/2,SZ)[1]; a,b=P(x,y,SZ+.02); put(keyp,a,b-6.0,LOW[i],15.5,1.1,'m',92); put(keyp,a,b+10.6,KEYS[i],11,.7)
 for y,t in zip(LAMPY,('DOUBLE','SOLO','MPE','SPREAD','LOW KEYS')): put(print_,1281,y,t,15.,1.2,'l')
+HOLD=(1386,860); put(print_,HOLD[0]+19,HOLD[1],'HOLD',15.,1.2,'l')
 tag=Image.open(H_+'/../../res/swtdr34mz-tag.png').convert('RGBA').split()[3]; w=int(190*k); tag=tag.resize((w,int(tag.height*w/tag.width)),Image.LANCZOS); print_.paste(tag,(int(1346*k-w/2),int(908*k-tag.height/2)))
 print_,keyp,cap=down(print_),down(keyp),down(cap)
 GT=np.clip(load('gtr')[...,3:],0,1) if os.path.exists(D+'/gtr.exr') else None; INK=np.zeros((H,W,3),'f4')+np.array([.0115,.0100,.0080],'f4'); iy,ix=np.mgrid[0:H,0:W]; INK[(np.abs(ix/K-296)<34)&(np.abs(iy/K-383)<14)]=(.190,.112,.022)      # VOLUME is written in gold
@@ -56,7 +57,9 @@ def light(yy,xx):
     X,Y=(xx-750)/100+.55,(480-yy)/100+.75; g=cv2.remap(cv2.GaussianBlur(GO,(0,0),2.2),((X-Q.RX[0])*24).astype('f4'),((Q.RY[1]-Y)*24).astype('f4'),cv2.INTER_LINEAR); n=sum(np.exp(-(np.hypot(xx-a,yy-b)/115)**1.4) for a,b in EY); f=1-.65*Q.st(430,582,yy); return ((.05+.85*g)[...,None]*np.array([.95,.99,1.])+(.75*n)[...,None]*np.array([1.,.20,.030]))*f[...,None]
 def behind(i=0):
     z=np.zeros((H,W,3),'f4'); a,b=slice(round(SY0*K),round((SY0+SH)*K)),slice(round(SX0*K),W); d=cv2.resize(smoke[i],(b.stop-b.start,a.stop-a.start),interpolation=cv2.INTER_CUBIC); z[a,b]=np.clip(d,0,1.2)[...,None]*light(yy[a,b]/K,xx[a,b]/K); return z*.34
-def picture(n,lit): z=write(load(n)[...,:3],lit); return z,bloom(z)
+def onemore(z):      # HOLD came later than the scene: its lamp is the one of LOW KEYS once more, on the same leather
+    r=15; a=[slice(round((v-r)*K),round((v+r)*K)) for v in (860,1262,HOLD[1],HOLD[0])]; y,x=np.mgrid[-1:1:(a[0].stop-a[0].start)*1j,-1:1:(a[1].stop-a[1].start)*1j]; m=(1-Q.st(.62,.98,np.hypot(x,y)))[...,None].astype('f4'); z=z.copy(); z[a[2],a[3]]=z[a[2],a[3]]*(1-m)+z[a[0],a[1]]*m; return z
+def picture(n,lit): z=write(onemore(load(n)[...,:3]),lit); return z,bloom(z)
 if __name__=='__main__':
     z,bl=picture('dark',False); g=np.clip(1-load('mask')[...,3:],0,1); bare=show(z,bl,vig)+grain; save(bare,'panel.jpg'); save(g[:round(SH*K),:,0],'ground.png')
     l,b2=picture('lit',True); save(show(l,b2,vig)+grain,'lit.jpg')

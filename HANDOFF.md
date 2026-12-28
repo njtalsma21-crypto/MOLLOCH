@@ -1,6 +1,6 @@
 # MOLLOCH - Stand 28.12.2026
 
-Ambient-E-Gitarre in C-Standard mit leichtem Drive, Look Film noir. 1.0 vom 28.12.2026; 1.1 (Fingervibrato auf dem Rad, Tremolo wie im Amp, PR #2) am selben Tag abgenommen und freigegeben. Homepage-Karte, Manual und Discord-Post haengen am Release.
+Ambient-E-Gitarre in C-Standard mit leichtem Drive, Look Film noir. 1.0 vom 28.12.2026; 1.1 (Fingervibrato auf dem Rad, Tremolo wie im Amp, PR #2) am selben Tag abgenommen und freigegeben. 1.2 (HOLD, PR #3) ebenso. Homepage-Karte, Manual und Discord-Post haengen am Release.
 
 ## Offen
 - Markenregister zum Namen nicht geprueft (nur Websuche: kein Plugin, Amp oder Pedal gefunden).
@@ -14,6 +14,8 @@ Ambient-E-Gitarre in C-Standard mit leichtem Drive, Look Film noir. 1.0 vom 28.1
 - Umschalttasten C0 bis B0 (24-35), D0/D#0 = Hals/Steg; Muster auf G-1 bis A#-1 (19-22); LOW KEYS schaltet alle ab.
 - Hals fuer einzelne Toene, Steg fuer Akkorde und tiefe Toene; beide echt aufgenommen; Mitte aus dem Steg gerechnet (`MIDDLE` in voice.h), die Zwischenstellungen aus dem naeheren.
 - Mod-Rad = Fingervibrato (`Rock`, `Guitarist::land/rock/shake`), eingemessen an 25 eigenen Toenen: Ton steht 0,35 bis 0,95 s, dann zieht der Finger ihn nur nach oben (ganz oben am Rad rund 48 Cent, zurueck bis 10 Cent darunter), 4,0 dann 4,7 Hz, jeder Schwung anders; bewegt man das Rad bei gehaltenem Ton, kommt es sofort, Aftertouch ebenso. Tremolo = Lautstaerke wie im Amp (MONO an ab Werk), nur ueber DEPTH; das Wandern von links nach rechts gibt es nur mit MONO aus. In 1.0 lag das wandernde Tremolo auf dem Rad: falsch, sein Urteil.
+- HOLD (Lampe rechts, auch Pedal und F#0): ein Muster laeuft nach dem Loslassen weiter; die naechste neue Taste macht den neuen Akkord aus allem, was in dem Moment gedrueckt ist (`Band::keep`, `Key::in`). Finger, die den alten Akkord bis 160 ms zu spaet verlassen, nehmen ihn mit. Stoppt der Song, stoppt HOLD. Nicht im Klang gespeichert, nur im Projekt.
+- Die HOLD-Lampe steht nicht in `scene.py`: `assets.py` setzt sie aus der von LOW KEYS ein (`onemore`).
 - Nichts wandert von selbst zwischen links und rechts (der Hall haelt beide Seiten gleich laut).
 - DRIVE in der Mitte = seine eigene Einstellung (an seinen Aufnahmen mit Drive eingemessen, im Mittel 1 bis 2 dB je Terz daneben), links cleaner, rechts dreckiger.
 - Fremde Dateien (Amps, Boxen, Klaenge) gehoeren nie ins Repo. In oeffentlichen Texten steht nichts zum Aufnahmeweg, und es wird kein bestimmter Amp behauptet.
