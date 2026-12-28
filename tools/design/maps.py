@@ -18,7 +18,7 @@ soft=lambda a,s:cv2.GaussianBlur(np.asarray(a,'f4'),(0,0),s)
 def maple(X,Y,ppu,seed=2):
     """a neck of roasted maple, X along the strings: honey, with brown veins and short dark pores -> colour, height, gloss"""
     sh=X.shape; f=lambda a,b,s,o=4,r=.5:field(sh,a*ppu,b*ppu,seed*100+s,o,r); w=Y+.05*f(3.4,.9,1,2); v=.5+.5*np.sin(2*pi*(w/.27+.55*f(4.2,.5,2,3))); fine=f(1.6,.014,3,4,.65); pa=f(2.2,.55,4,3); po=lines(sh,int(sh[0]*sh[1]/ppu**2*210),.07*ppu,seed+1,.02); t=np.clip(.50+.17*(v-.5)*1.6+.085*fine+.10*pa,0,1)
-    c=ramp(t,[(0,(.250,.135,.066)),(.35,(.440,.265,.142)),(.62,(.600,.395,.228)),(1,(.730,.520,.330))]); c=lerp(c,(.230,.120,.058),np.clip(po*.55,0,1)); return c,.55+.05*fine-.22*po,np.clip(.5+.2*pa+.2*po,0,1)
+    c=ramp(t,[(0,(.250,.118,.054)),(.35,(.450,.240,.120)),(.62,(.620,.360,.195)),(1,(.750,.480,.285))]); c=lerp(c,(.230,.120,.058),np.clip(po*.55,0,1)); return c,.55+.05*fine-.22*po,np.clip(.5+.2*pa+.2*po,0,1)
 def shrink(X,Y,ppu,seed=3):
     """black shrink paint, as on old projectors: short worms, close together -> height 0..1"""
     sh=X.shape; f=lambda a,s,o=2,r=.5:field(sh,a*ppu,a*ppu,seed*100+s,o,r); a=f(.031,1); b=f(.021,2); return np.clip(1-np.abs(a+.45*b)*1.25,0,1)**1.25
