@@ -5,5 +5,5 @@
   "kind": "guitar",
   "tile": { "code": "MLCH", "name": "MOLLOCH", "body": "#121110", "accent": "#ff8438" },
   "pitch": "mpe-switch",
-  "tip": { "text": "A guitar tuned down to C for slow, dark music. The mod wheel makes it sway, the low keys switch to palm mutes, slides or dead strings.", "roles": ["pluck", "lead", "drone"], "genres": ["weird"] }
+  "tip": { "text": "A guitar tuned down to C for slow, dark music. The mod wheel is the finger's vibrato, the low keys switch to palm mutes, slides or dead strings.", "roles": ["pluck", "lead", "drone"], "genres": ["weird"] }
 }

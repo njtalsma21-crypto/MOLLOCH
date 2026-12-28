@@ -31,7 +31,7 @@ inline const Def DEF[NPARAM] = {
     { "drive", "DRIVE", 0, 1, 0 }, { "bass", "BASS", 0, 1, .5f }, { "mid", "MIDDLE", 0, 1, .5f }, { "treble", "TREBLE", 0, 1, .5f },
     { "repeats", "REPEATS", 0, 1, .5f }, { "delay", "DELAY", 0, 1, 0 }, { "decay", "DECAY", 0, 1, .4f }, { "hall", "HALL", 0, 1, .18f },
     { "pattern", "PATTERN", 0, 1, 0 }, { "slot", "PATTERN KEY", 0, 3, 0 }, { "slot1", "PATTERN 1", 0, ml::NPAT - 1, 0 }, { "slot2", "PATTERN 2", 0, ml::NPAT - 1, 1 }, { "slot3", "PATTERN 3", 0, ml::NPAT - 1, 2 }, { "slot4", "PATTERN 4", 0, ml::NPAT - 1, 3 },
-    { "shape", "ONE KEY", 0, ml::NSHAPE - 1, 0 }, { "speed", "SPEED", 0, 2, 1 }, { "echo", "TIME", 0, NECHO - 1, 3 }, { "sync", "SYNC", 0, 1, 0 }, { "mono", "MONO", 0, 1, 0 }, { "double", "DOUBLE", 0, 1, 0 }, { "solo", "SOLO", 0, 1, 0 }, { "mpe", "MPE", 0, 1, 0 }, { "spread", "SPREAD", 0, 1, 0 }, { "slide", "SLIDE", 0, 1, 0 }, { "lowkeys", "LOW KEYS", 0, 1, 1 } };
+    { "shape", "ONE KEY", 0, ml::NSHAPE - 1, 0 }, { "speed", "SPEED", 0, 2, 1 }, { "echo", "TIME", 0, NECHO - 1, 3 }, { "sync", "SYNC", 0, 1, 0 }, { "mono", "MONO", 0, 1, 1 }, { "double", "DOUBLE", 0, 1, 0 }, { "solo", "SOLO", 0, 1, 0 }, { "mpe", "MPE", 0, 1, 0 }, { "spread", "SPREAD", 0, 1, 0 }, { "slide", "SLIDE", 0, 1, 0 }, { "lowkeys", "LOW KEYS", 0, 1, 1 } };
 struct Set { int p; float v; };
 struct Preset { const char *name; std::vector<Set> set; };
 inline const std::vector<Preset> &presets()

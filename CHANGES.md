@@ -1,6 +1,10 @@
 # Changes
 
 ## Unreleased
+- [minor] The mod wheel is now a real finger vibrato: the fingers rock on the strings, every note wobbles around its pitch, as far as you push. Aftertouch does the same
+- The tremolo is what an amp does: louder and quieter, no more wandering from side to side. It has its own DEPTH knob; switch MONO off if you want it to wander
+
+## Unreleased
 
 ## 1.0
 - The first version: an electric guitar tuned down to C, for slow and dark music. Real strings recorded note by note, with palm mutes, slides and dead strings
