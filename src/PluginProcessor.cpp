@@ -8,7 +8,7 @@ namespace { constexpr int RING = 8192, TAP = 32, PHASE = 512; constexpr float LE
 juce::String mlp::shownAs(int p, float v)
 {
     const int i = juce::roundToInt(v);
-    if (p == ART) { const char *n[] = { "OPEN", "PALM MUTE", "HARMONIC", "TREMOLO", "DEAD NOTE" }; return n[juce::jlimit(0, 4, i)]; }
+    if (p == ART) { const char *n[] = { "OPEN", "PALM MUTE", "DEAD NOTE" }; return n[juce::jlimit(0, 2, i)]; }
     if (p == PICKUP) { const char *n[] = { "NECK", "NECK + MIDDLE", "MIDDLE", "MIDDLE + BRIDGE", "BRIDGE" }; return n[juce::jlimit(0, 4, i)]; }
     if (p == WAVE) { const char *n[] = { "SQUARE", "SAW", "TRIANGLE", "SINE" }; return n[juce::jlimit(0, 3, i)]; }
     if (p == RATE) { const float h = swayHz(v); return juce::String(h, h < 9.95f ? 2 : 1) + " Hz"; }
@@ -56,7 +56,7 @@ void GuitarProcessor::controls()
 {
     auto &k = band->k; k.tone = value(TONE); k.decay = 1 - value(MUTE); k.fret = value(FRET); k.noise = value(NOISE); k.vib = value(VIB); k.human = value(HUMAN); k.swing = value(SWING); k.drive = value(DRIVE); k.bass = value(BASS); k.mid = value(MID); k.treble = value(TREBLE); k.delay = value(DELAY); k.repeats = value(REPEATS); k.hall = value(HALL); k.plate = value(DECAY); k.echoBeats = ECHOES[choice(ECHO)].beats; k.swayRate = swayHz(value(RATE)); k.swayBeats = value(SYNC) > .5f ? SWAYS[swayBeat(value(RATE))].beats : 0; k.swayDepth = value(DEPTH); k.swayWave = choice(WAVE); k.swayMono = value(MONO) > .5f;
     for (int i = 0; i < 4; i++) k.slot[i] = choice(S1 + i); k.shape = choice(SHAPE); k.speed = choice(SPEED); k.twice = value(TWICE) > .5f; k.solo = value(SOLO) > .5f; k.spread = value(SPREAD) > .5f; k.slide = value(SLIDE) > .5f; k.mpe = value(MPE) > .5f; if (const bool on = value(PATTERN) > .5f; on != k.pattern) { k.pattern = on; band->patternSwitched(); }
-    const int a = choice(ART), s = choice(SLOT), aa = artAsk.exchange(-1), sa = slotAsk.exchange(-1); if (a != artWas) { artWas = a; band->playAs(a); } if (aa >= 0) band->playAs(aa); const int pk = choice(PICKUP), pa = pickAsk.exchange(-1); if (pk != pickWas) { pickWas = pk; band->pickAs(pk); } if (pa >= 0) band->pickAs(pa); if (s != slotWas) { slotWas = s; k.slotNow = s; } if (sa >= 0) k.slotNow = sa; band->bpm = bpm; band->knobs();
+    const int a = WAYS[choice(ART)], s = choice(SLOT), aa = artAsk.exchange(-1), sa = slotAsk.exchange(-1); if (a != artWas) { artWas = a; band->playAs(a); } if (aa >= 0) band->playAs(aa); const int pk = choice(PICKUP), pa = pickAsk.exchange(-1); if (pk != pickWas) { pickWas = pk; band->pickAs(pk); } if (pa >= 0) band->pickAs(pa); if (s != slotWas) { slotWas = s; k.slotNow = s; } if (sa >= 0) k.slotNow = sa; band->bpm = bpm; band->knobs();
 }
 /* 64 more samples of the guitarists */
 void GuitarProcessor::more()
@@ -96,7 +96,7 @@ void GuitarProcessor::setCurrentProgram(int i)
 {
     if (i < 0 || i >= getNumPrograms()) return;
     program = i; setUserName({}); float v[NPARAM]; for (int p = 0; p < NPARAM; p++) v[p] = DEF[p].def; for (auto &s : presets()[(size_t)i].set) v[s.p] = s.v;
-    for (int p = 0; p < NPARAM; p++) if (ofTheSound(p)) params[p]->setValueNotifyingHost(params[p]->convertTo0to1(v[p])); ask((int)v[ART]); askSlot((int)v[SLOT]);
+    for (int p = 0; p < NPARAM; p++) if (ofTheSound(p)) params[p]->setValueNotifyingHost(params[p]->convertTo0to1(v[p])); ask(WAYS[(int)v[ART]]); askSlot((int)v[SLOT]);
 }
 void GuitarProcessor::getStateInformation(juce::MemoryBlock &dest)
 {

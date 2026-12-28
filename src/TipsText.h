@@ -26,7 +26,7 @@ static const swtd::TipText kTips[] = {
     { "WAVE", u8"Square, saw, triangle or sine: from chopped to soft." },
     { "SYNC", u8"The tremolo runs in time with the song." },
     { "MONO", u8"Off: the tremolo wanders from side to side. On: it gets louder and quieter in the middle." },
-    { "DRIVE", u8"From clean to rough: first the amp gives way, then a pedal in front of it comes in." },
+    { "DRIVE", u8"From clean to rough: a drive pedal in front of the amp. The first third brings it in, in the middle chords hang on and sing, up there it growls." },
     { "BASS", u8"The amp's low end. The middle changes nothing." },
     { "MIDDLE", u8"The amp's middle. The middle changes nothing." },
     { "TREBLE", u8"The amp's top. The middle changes nothing." },

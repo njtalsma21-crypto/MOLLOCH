@@ -30,7 +30,7 @@ void Control::paint(juce::Graphics &g)
     if (k < 1) {      /* on the guitar: figures on the skirt, one for each tenth of the way. They turn with the knob and are read below it, where the skirt is free */
         const float span = 290 * rad, r = 25.6f; const auto cap = pt(places::GCAP[at]) - getPosition().toFloat(); g.setFont(panel.font(10.4f, 0));
         for (int n = 0; n <= 9; n++) { const float a = (v - (float)n / 9.0f) * span, seen = juce::jlimit(0.0f, 1.0f, (cap.getDistanceFrom({ c - r * std::sin(a), c + r * std::cos(a) }) - 23.6f) / 3.0f); if (seen <= 0) continue;      /* a figure goes behind the cap as a whole, it is never cut */
-            juce::Graphics::ScopedSaveState turn(g); g.addTransform(juce::AffineTransform::rotation(a, c, c)); const bool here = std::abs(a) < 0.17f; g.setColour(PRINT.withAlpha((here ? 1.0f : 0.74f) * seen)); g.drawText(juce::String(n + 1), juce::Rectangle<float>(c - 9, c + r - 5.5f, 18, 11), juce::Justification::centred, false); }
+            juce::Graphics::ScopedSaveState turn(g); g.addTransform(juce::AffineTransform::rotation(a, c, c)); const bool here = std::abs(a) < 0.17f; g.setColour(PRINT.withAlpha((here ? 1.0f : 0.90f) * seen)); g.drawText(juce::String(n + 1), juce::Rectangle<float>(c - 9, c + r - 5.5f, 18, 11), juce::Justification::centred, false); }
         juce::Path m; const float y = c + 35.2f; m.addTriangle(c - 3.6f, y + 5.4f, c + 3.6f, y + 5.4f, c, y); g.setColour(Colour(0xfff0ead8).withAlpha(.45f)); g.fillPath(m, juce::AffineTransform::translation(.7f, .9f)); g.setColour(Colour(0xff25221d)); g.fillPath(m);      /* the mark they are read at */
     } else {      /* the coil glows as far as the knob is turned, a cream line on the skirt points there */
         if (v > .0015f) ember(g, v);
@@ -83,9 +83,9 @@ void Control::mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDet
 }
 
 const char *Pad::lowName(int i) { static const char *n[] = { "SLIDE", "RING", "STOP", "DOWN", "UP", "KNOCK", "SCRATCH" }; return n[juce::jlimit(0, 6, i)]; }
-Pad::Pad(Panel &p, Kind kd, int w) : kind(kd), which(w), panel(p) { setMouseCursor(juce::MouseCursor::PointingHandCursor); setTitle(kd == PLAY ? shownAs(ART, (float)w) : kd == COIL ? juce::String(w ? "BRIDGE" : "NECK") : kd == LOW ? juce::String(lowName(w)) : kd == HAND ? "PATTERN" : "PATTERN " + juce::String(w + 1)); }
+Pad::Pad(Panel &p, Kind kd, int w) : kind(kd), which(w), panel(p) { setMouseCursor(juce::MouseCursor::PointingHandCursor); setTitle(kd == PLAY ? shownAs(ART, (float)wayOf(w)) : kd == COIL ? juce::String(w ? "BRIDGE" : "NECK") : kd == LOW ? juce::String(lowName(w)) : kd == HAND ? "PATTERN" : "PATTERN " + juce::String(w + 1)); }
 int Pad::param() const { return kind == PLAY ? ART : kind == COIL ? PICKUP : kind == HAND ? PATTERN : kind == SLOT ? S1 + which : kind == LOW && which == 0 ? SLIDE : -1; }
-juce::String Pad::name() const { if (kind == PLAY) { static const char *n[] = { "OPEN", "MUTE", "HARMONIC", "TREMOLO", "DEAD" }; return n[which]; } if (kind == COIL) return which ? "BRIDGE" : "NECK"; return kind == LOW ? juce::String(lowName(which)) : kind == HAND ? juce::String("PATTERN") : shownAs(S1 + which, panel.proc.value(S1 + which)); }
+juce::String Pad::name() const { if (kind == PLAY) { static const char *n[] = { "OPEN", "MUTE", "DEAD" }; return n[wayOf(which)]; } if (kind == COIL) return which ? "BRIDGE" : "NECK"; return kind == LOW ? juce::String(lowName(which)) : kind == HAND ? juce::String("PATTERN") : shownAs(S1 + which, panel.proc.value(S1 + which)); }
 bool Pad::on() const { auto &b = *panel.proc.band; const int low = panel.proc.lowKeys; if (kind == LOW) return (low >> (ml::K_SLIDE - ml::K_OPEN + which) & 1) || (which == 0 && panel.proc.value(SLIDE) > .5f); const bool hand = panel.proc.value(PATTERN) > .5f || (low & (15 << 12)); return kind == PLAY ? b.lampArt == which : kind == COIL ? b.lampPick == (which ? 4 : 0) : kind == HAND ? hand : hand && b.lampSlot == which; }
 bool Pad::hitTest(int x, int y)
 {
@@ -106,7 +106,7 @@ void Pad::paint(juce::Graphics &g)
 void Pad::choose()
 {
     if (kind == COIL) panel.stage.pickup(which ? 4 : 0);
-    else if (kind == PLAY) { panel.proc.ask(which); panel.set(ART, (float)which); panel.say(shownAs(ART, (float)which)); }
+    else if (kind == PLAY) { panel.proc.ask(which); panel.set(ART, (float)wayOf(which)); panel.say(shownAs(ART, (float)wayOf(which))); }
     else if (kind == HAND) { const bool to = panel.proc.value(PATTERN) < .5f; panel.set(PATTERN, to ? 1.0f : 0.0f); panel.say(to ? "HOLD A CHORD" : "PATTERN   OFF"); repaint(); }
     else { panel.proc.askSlot(which); panel.set(SLOT, (float)which); if (panel.proc.value(PATTERN) < .5f) panel.set(PATTERN, 1); panel.say(name()); }
 }
@@ -246,7 +246,7 @@ Panel::Panel(GuitarProcessor &p) : proc(p), stage(*this), steps(*this)
     { int i = 0; for (int pr : { TWICE, SOLO, MPE, SPREAD, LOWKEYS }) { auto *a = lamps.add(new Lamp(*this, pr)); a->setBounds(LAMPX - 20, LAMPY[i++] - 14, pr == TWICE || pr == SPREAD ? 118 : pr == LOWKEYS ? 136 : 90, 28); addAndMakeVisible(a); } for (int pr : { SYNC, MONO }) { auto *a = lamps.add(new Lamp(*this, pr)); a->setBounds(pr == SYNC ? 767 : 1115, 650, 70, 24); addAndMakeVisible(a); } }
     steps.setBounds(791, 432, 682, 34); addAndMakeVisible(steps);
     for (int i = 0; i < 3; i++) { auto *q = words.add(new Words(*this, i == 2 ? ECHO : i ? SPEED : SHAPE)); if (i == 2) q->setBounds(832, 793, 54, 24); else q->setBounds(1341, i ? 504 : 466, 132, 29); addAndMakeVisible(q); }
-    help.withManual(kManual, "MOLLOCH"); help.setBounds(1384, 808, 28, 28); addAndMakeVisible(help); kofi.setBounds(1422, 808, 28, 28); addAndMakeVisible(kofi);
+    help.withManual(kManual, "MOLLOCH"); help.setBounds(1382, 817, 28, 28); addAndMakeVisible(help); kofi.setBounds(1420, 817, 28, 28); addAndMakeVisible(kofi);
     entry.setBounds(NAME.reduced(3, 4)); entry.setFont(font(20)); entry.setJustification(juce::Justification::centred); entry.setInputRestrictions(24); entry.setSelectAllWhenFocused(true); entry.setTextToShowWhenEmpty("NAME", EMBER.withAlpha(0.4f));
     entry.setColour(juce::TextEditor::backgroundColourId, Colour(0xff120a06)); entry.setColour(juce::TextEditor::outlineColourId, EMBER.withAlpha(0.5f)); entry.setColour(juce::TextEditor::focusedOutlineColourId, EMBER); entry.setColour(juce::TextEditor::textColourId, INK); entry.setColour(juce::TextEditor::highlightColourId, EMBER.withAlpha(0.35f)); entry.setColour(juce::TextEditor::highlightedTextColourId, juce::Colours::white);
     entry.onReturnKey = [this] { done(true); }; entry.onEscapeKey = [this] { done(false); }; addChildComponent(entry);
@@ -355,7 +355,7 @@ GuitarEditor::GuitarEditor(GuitarProcessor &p) : AudioProcessorEditor(p), panel(
     tips = std::make_unique<swtd::Tips>(this, "molloch", kTips);
     tips->setFinder([this](juce::Component &c, juce::Point<int> at) {
         swtd::Found f; if (auto *k = dynamic_cast<Control *>(&c)) { f.param = proc.param(k->param); f.label = DEF[k->param].name; }
-        else if (auto *b = dynamic_cast<Pad *>(&c)) f.label = b->kind == Pad::PLAY ? shownAs(ART, (float)b->which) : b->kind == Pad::COIL ? juce::String(b->which ? "BRIDGE" : "NECK") : b->kind == Pad::LOW ? juce::String(Pad::lowName(b->which)) : b->kind == Pad::HAND ? "PATTERN" : "THE FOUR PATTERNS";
+        else if (auto *b = dynamic_cast<Pad *>(&c)) f.label = b->kind == Pad::PLAY ? shownAs(ART, (float)wayOf(b->which)) : b->kind == Pad::COIL ? juce::String(b->which ? "BRIDGE" : "NECK") : b->kind == Pad::LOW ? juce::String(Pad::lowName(b->which)) : b->kind == Pad::HAND ? "PATTERN" : "THE FOUR PATTERNS";
         else if (auto *a = dynamic_cast<Lamp *>(&c)) f.label = DEF[a->param].name; else if (auto *w = dynamic_cast<Words *>(&c)) f.label = DEF[w->param].name;
         else if (&c == &panel.stage) f.label = Stage::selector().reduced(14, 8).contains(at) ? "PICKUP" : ""; else if (&c == &panel) f.label = panel.at(at);
         return f; });

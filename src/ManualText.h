@@ -59,7 +59,7 @@ static const swtd::ManLine kManual[] = {
     { 'R', "SYNC", "The tremolo runs in time with the song." },
     { 'R', "MONO", "Off: the tremolo wanders from side to side. On: it gets louder and quieter in the middle." },
     { 'S', "Amp", "" },
-    { 'R', "DRIVE", "From clean to rough: first the amp gives way, then a pedal in front of it comes in." },
+    { 'R', "DRIVE", "From clean to rough: a drive pedal in front of the amp. The first third brings it in, in the middle chords hang on and sing, up there it growls." },
     { 'R', "BASS", "The amp's low end. The middle changes nothing." },
     { 'R', "MIDDLE", "The amp's middle. The middle changes nothing." },
     { 'R', "TREBLE", "The amp's top. The middle changes nothing." },

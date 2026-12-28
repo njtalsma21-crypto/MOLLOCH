@@ -14,6 +14,9 @@ enum Param { ART, PICKUP, VOL, TONE, MUTE, FRET, NOISE, VIB, HUMAN, SWING, RATE,
 struct Beat { const char *name; float beats; };
 inline constexpr Beat ECHOES[] = { { "1/1", 4 }, { "1/2 D", 3 }, { "1/2", 2 }, { "1/2 T", 4.f / 3 }, { "1/4 D", 1.5f }, { "1/4", 1 }, { "1/4 T", 2.f / 3 }, { "1/8 D", .75f }, { "1/8", .5f }, { "1/8 T", 1.f / 3 }, { "1/16", .25f } };
 inline constexpr Beat SWAYS[] = { { "4 BARS", 16 }, { "2 BARS", 8 }, { "1 BAR", 4 }, { "1/2 D", 3 }, { "1/2", 2 }, { "1/2 T", 4.f / 3 }, { "1/4 D", 1.5f }, { "1/4", 1 }, { "1/4 T", 2.f / 3 }, { "1/8 D", .75f }, { "1/8", .5f }, { "1/8 T", 1.f / 3 }, { "1/16", .25f }, { "1/32", .125f } };
+/* the ways of playing: the parameter's three, the engine's numbers for them */
+inline constexpr int WAYS[] = { ml::OPEN, ml::MUTE, ml::DEAD };
+inline int wayOf(int art) { return art == ml::DEAD ? 2 : art == ml::MUTE ? 1 : 0; }
 inline constexpr int NECHO = 11, NSWAY = 14;
 inline float swayHz(float v) { return .1f * std::pow(200.f, v); }      /* .1 to 20 Hz */
 inline int swayBeat(float v) { return juce::jlimit(0, NSWAY - 1, (int)(v * NSWAY)); }
@@ -22,7 +25,7 @@ inline bool ofTheSound(int p) { return p != VOL && p != MPE && p != SLIDE && p !
 inline bool isChoice(int p) { return p <= PICKUP || p >= PATTERN; }
 struct Def { const char *id, *name; float lo, hi, def; };
 inline const Def DEF[NPARAM] = {
-    { "art", "PLAYING", 0, 4, 0 }, { "pickup", "PICKUP", 0, 4, 4 }, { "vol", "VOLUME", -30, 12, 0 }, { "tone", "TONE", 0, 1, 1 }, { "mute", "MUTE", 0, 1, .5f },
+    { "art", "PLAYING", 0, 2, 0 }, { "pickup", "PICKUP", 0, 4, 4 }, { "vol", "VOLUME", -30, 12, 0 }, { "tone", "TONE", 0, 1, 1 }, { "mute", "MUTE", 0, 1, .5f },
     { "fret", "FRET", 0, 12, 5 }, { "noise", "NOISE", 0, 1, .5f }, { "vib", "VIBRATO", 0, 1, 0 }, { "human", "HUMAN", 0, 1, .5f }, { "swing", "SWING", 0, 1, 0 },
     { "rate", "RATE", 0, 1, .4346f }, { "depth", "DEPTH", 0, 1, 0 }, { "wave", "WAVE", 0, 3, 3 },
     { "drive", "DRIVE", 0, 1, 0 }, { "bass", "BASS", 0, 1, .5f }, { "mid", "MIDDLE", 0, 1, .5f }, { "treble", "TREBLE", 0, 1, .5f },

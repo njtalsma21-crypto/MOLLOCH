@@ -74,10 +74,11 @@ struct Loop {
 };
 struct Eq { int type; double hz, q, db; };
 constexpr Eq NECKEQ[2] = { { Biq::LOWSHELF, 260, .7, 6.5 }, { Biq::BELL, 1080, .8, -3 } };      /* slides, palm mutes and dead strings were recorded with the bridge pickup: what makes them the neck pickup (measured on the strokes of both) */
+constexpr float MIDDB = -3.f, MIDG = .84f;      /* the middle pickup, computed from the bridge's */
 inline int source(int pick) { return pick <= NECK_MID ? 1 : 0; }      /* neck and bridge are recorded; what lies between is made of the nearer one */
 struct Voice {
     const Stroke *s = nullptr; double pos = 0, rate = 1, note = 0, from = 0; int slideN = 0, slideT = 0, art = OPEN, age = 0, hn = 1, ch = 1; bool on = false, palm = false, mute = false; int stay = 0; float vel = .8f, g = 0, fade = 1, fadeK = 0, env = 1, envK = 1, kL = 1, kM = 1, kH = 1, eL = 1, eM = 1, eH = 1, softMix = 0, drop = 0, fin = 0, finK = 0, level = 0;
-    LP1 l1, l2, soft, sq, b1; Biq fb, tb, sk, eq[3]; Line node, brd; Loop loop; double winA = 0, winB = 0; float th = 0, thK = 0, re = 0, reTo = 0; int ringAt = 0; double ringP = 0; float settle = 0, begin = 1; bool dead = false; float pan = 0, gl = 1, gr = 1, top = 0, swell = 1, swellTo = 1, dull = 0; LP1 dl; int fret = 0, fretAge = 1 << 20; bool real = false; Biq far[2]; int pick = BRIDGE;
+    LP1 l1, l2, soft, sq, b1; Biq fb, tb, sk, eq[3]; Line node, brd; Loop loop; double winA = 0, winB = 0; float th = 0, thK = 0, re = 0, reTo = 0; int ringAt = 0; double ringP = 0; float settle = 0, begin = 1; bool dead = false; float pan = 0, gl = 1, gr = 1, top = 0, swell = 1, swellTo = 1, dull = 0; LP1 dl; int fret = 0, fretAge = 1 << 20; bool real = false; Biq far[2], thin; int pick = BRIDGE;
 };
 /* a whole stroke as it was recorded: the pick over dead strings, or along one of them */
 struct Shot { const Stroke *s = nullptr; double pos = 0, rate = 1; bool on = false, one = false; float g = 0, fade = 1, fadeK = 0, mix = 0, level = 0; LP1 soft; Biq lo, hi; };
@@ -109,6 +110,7 @@ struct Guitarist {
         w.s = choose(src, str, vel < .62f || hammer, w.mute ? 2 : source(pickup)); if (w.s == nullptr) return;
         w.rate = semi(src - w.s->note - w.s->cent / 100. + r.b() * .018); w.pos = w.s->at + (hammer ? SR * (.016 + .006 * r.u()) : 70 + r.u() * 26);
         w.g = w.s->gain * std::pow(vel, 1.25f) * (hammer ? .72f : 1.f) * (art == HARM ? 1.35f : w.palm ? 1.7f : 1.f) * (1 + .05f * r.b());
+        w.thin.set(Biq::LOWSHELF, 230, .6, MIDDB); w.thin.clear();
         if (w.mute && source(pickup)) for (int i = 0; i < 2; i++) { w.far[i].set(NECKEQ[i].type, NECKEQ[i].hz, NECKEQ[i].q, NECKEQ[i].db); w.far[i].clear(); }
         w.l1.f(320); w.l2.f(1600); w.b1.f(900); w.b1.z = 0; w.soft.f(700 + 7000 * vel); w.softMix = hammer ? .75f : std::max(0.f, (.8f - vel) * 1.1f); if (art == HARM) { w.softMix = .55f; w.soft.f(2300); } w.sq.f(2600);
         w.env = hammer ? 0.f : 1.f; w.envK = hammer ? (float)(1 / (.007 * SR)) : 1.f; w.brd.clear(); w.node.clear(); w.ringAt = w.dead ? 1 << 30 : w.s->at + (int)(w.s->len * (w.mute ? .50 : art == HARM ? .10 + .02 * r.u() : .80 + .05 * r.u()));
@@ -217,7 +219,7 @@ struct Guitarist {
             if (w.hn > 1) { w.node.push(y); const double P = SR / hz(w.note + sw); float a = 0; for (int k = 0; k < w.hn; k++) a += w.node.at(1 + k * P); const float dry = y; y = a / (float)w.hn + dry * .35f * std::exp(-(float)w.age / (float)(.006 * SR)); }      /* a finger on the node: only every n-th overtone stays */
             if ((w.real || w.mute) && source(w.pick)) y = w.far[1].p(w.far[0].p(y));
             w.brd.push(y); auto two = [&](double d) { return y + .74f * w.brd.at(1 + d * T0 * SR); };      /* two pickups hear the same string a little apart */
-            switch (w.pick) { case NECK_MID: y = .70f * two(.0475); break; case MID_BRIDGE: y = .70f * two(.0457); y = 1.32f * y - .40f * w.b1.p(y); break; default: break; }
+            switch (w.pick) { case NECK_MID: y = .70f * two(.0475); break; case MID_BRIDGE: y = .70f * two(.0457); y = 1.32f * y - .40f * w.b1.p(y); break; case MIDDLE: y = MIDG * w.thin.p(y + .90f * w.brd.at(1 + .063 * T0 * SR) + .36f * w.brd.at(1 + .126 * T0 * SR)); break;      /* two and a half times as far from the bridge: what the bridge pickup hears, heard again a little later, twice */ default: break; }
             if (w.softMix > 0) y += std::min(1.f, w.softMix) * (w.soft.p(y) - y);
             const float lo = w.l1.p(y), mid = w.l2.p(y) - lo, hi = y - lo - mid; w.eL *= w.kL; w.eM *= w.kM; w.eH *= w.kH; y = lo * w.eL + mid * w.eM + hi * w.eH; if (w.stay > 0 && --w.stay == 0) w.kL = w.kM = w.kH = std::min(1.f, w.kL);
             if (w.env < 1) { w.env = std::min(1.f, w.env + w.envK); y *= w.env; }

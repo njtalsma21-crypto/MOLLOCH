@@ -4,14 +4,14 @@ Ambient-E-Gitarre in C-Standard mit leichtem Drive, Look Film noir. Huelle, Klan
 
 ## Offen
 - Sein Urteil zur Testversion: DRIVE, die drei SIGNATURE-Klaenge, Lautstaerken, Muster.
-- Vor dem Release: unabhaengiger Pruefer, Zeichenzeit unter Windows, Markenregister zum Namen, Homepage-Karte, Manual, Discord (Sammeltext), Tempo seines Presets.
+- Unabhaengiger Pruefer lief am 28.12.: Funde behoben (Mitte klang wie der Steg, DRIVE-Text, Flageolett/Tremolo in der Host-Liste, Platz der Knoepfe). Vor dem Release: Zeichenzeit unter Windows, Markenregister zum Namen, Homepage-Karte, Manual, Discord (Sammeltext), Tempo seines Presets.
 - Idee von ihm gut gefunden, noch nicht da: Frost, der mit HALL ueber die Gitarre waechst.
 
 ## Entscheidungen
 - Name MOLLOCH (Moll + Moloch). NACHTSCHICHT verworfen: es gibt schon ein VST3/AU mit dem Namen.
 - Stimmung C F A# D# G C = MIDI 36 41 46 51 55 60, 22 Buende. Kein Drop C, keine Powerchords, keine Flageoletts, kein Tremolo-Picking. Wichtig: Slides, Palm Mutes, Akkorde.
 - Umschalttasten C0 bis B0 (24-35), D0/D#0 = Hals/Steg; Muster auf G-1 bis A#-1 (19-22); LOW KEYS schaltet alle ab.
-- Hals fuer einzelne Toene, Steg fuer Akkorde und tiefe Toene; beide echt aufgenommen, dazwischen gerechnet.
+- Hals fuer einzelne Toene, Steg fuer Akkorde und tiefe Toene; beide echt aufgenommen; Mitte aus dem Steg gerechnet (`MIDDLE` in voice.h), die Zwischenstellungen aus dem naeheren.
 - Tremolo wie das Stereo-Vibrato in NACHTEULE, ab Werk nur auf dem Mod-Rad (DEPTH 0), hinter dem Amp, vor Delay und Hall. Aftertouch = Fingervibrato.
 - Nichts wandert von selbst zwischen links und rechts (der Hall haelt beide Seiten gleich laut).
 - DRIVE in der Mitte = seine eigene Einstellung (an seinen Aufnahmen mit Drive eingemessen, im Mittel 1 bis 2 dB je Terz daneben), links cleaner, rechts dreckiger.
