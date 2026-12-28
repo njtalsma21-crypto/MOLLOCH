@@ -1,0 +1,35 @@
+# NACHTSCHICHT - Stand 28.12.2026
+
+Ambient-E-Gitarre in C-Standard mit leichtem Drive. Noch kein Code: zuerst kommen die Aufnahmen. Technik von LUFTGITARRE uebernehmen (dort HANDOFF.md lesen).
+
+## Offen
+- Name: es gibt schon ein VST3/AU "Nachtschicht" (GitHub, Melodie-Synth fuer House, macOS). Entscheidung des Auftraggebers steht aus. Markenregister nicht geprueft.
+- Von ihm fehlen: Tempo (BPM) im GP-180-Preset, Wert im Block Volume, vier Nahfotos (Schlagbrett, Bruecke, Knoepfe + Schalter, Hals am 12. Bund).
+
+## Entscheidungen
+- Stimmung C F A# D# G C = MIDI 36 41 46 51 55 60, 22 Buende (am Foto gezaehlt). Kein Drop C, keine Powerchords, keine Flageoletts, kein Tremolo-Picking.
+- Achtung: LUFTGITARRE hat die Umschalttasten auf MIDI 23-39, das tiefe C liegt auf 36. Hier eine Oktave tiefer legen.
+- Hals und Steg gleich wichtig, beide echt aufgenommen: Hals fuer einzelne Toene, Steg fuer Akkorde und tiefe einzelne Toene (Kernsound). Mitte berechnen. Umschalten per Schalter und Taste; AUTO (einzeln = Hals, Akkord = Steg) als Option, erst testen.
+- Wichtig sind ihm: Slides, Palm Mutes, Akkorde. Akkorde entstehen aus einzelnen Saiten.
+- Tremolo wie das Stereo-Vibrato in NACHTEULE (`src/Preamp.h`: RATE 0.1-20 Hz, DEPTH, WAVE), ab Werk auf dem Mod-Rad (Tiefe). DEPTH startet auf 0. Sitz: nach dem Amp, vor Delay und Hall. Schalter STEREO/MONO, ab Werk STEREO. Finger-Vibrato auf eigenen Regler, Aftertouch, MPE.
+- Sonst gilt die Regel aus LUFTGITARRE: nichts wandert von selbst zwischen links und rechts.
+
+## Klangvorbild: Preset auf dem Valeton GP-180
+- Gate: Threshold 30 (entfaellt). Green OD (Bauart TS-808): Gain 40, Tone 70, Volume 50.
+- Amp (NAM, britischer 30-Watt-Amp von 1964 mit Top Boost, kurz vor der Zerre): Gain 40, Vol 50, Bass 29, Middle 40, Treble 36, Presence 25. Original stand auf Volume 2, Treble 7.5, Bass 8.7, Cut 8; Box 2x12 Alnico; zwei Baendchen- und ein Kondensatormikrofon.
+- Delay (Rack der 80er, leicht reduzierte Aufloesung): Mix 20, 1/2T mit Sync, Feedback 50, Mod 63, Tone 13. Plate: Mix 25, Decay 40, High Damp 77.
+- Die NAM-Datei gehoert AmalgamAudio (TONE3000): nie ins Repo oder ins Plugin. Eigenen Amp bauen; Ladeplatz fuer eigene NAM-Dateien als spaetere Idee.
+
+## Aufnahmen (trocken, Mono, 48 kHz, 24 Bit, Spitzen um -10 dB; Desktop, Ordner CSTD)
+- Dateien je Saite: tiefes C, F, A#, D#, G, hohes C. Buende 0 2 4 6 8 10 12, bei G und hohes C auch 15.
+- STEG und HALS: 2x hart, 1x leise, je 15 s. MUTES FEST (Steg): 3x ab hart, 3x auf hart, 2x ab leise. SLIDES (Steg): 5-7, 7-5, 5-9, 9-5, 5-12, 12-5, je 2x.
+- CHORDS: "alle chords" (jeder Akkord: ganz langsam, ab, auf; er kennt keine Namen, Toene auslesen) und "frei". NOISE: 10 s Steg, 10 s Hals.
+- GP180: preset voll (Steg, dann Hals), ohne raum, nur hall, nur delay; moeglichst trocken parallel.
+- `bank.py` aus LUFTGITARRE erwartet andere Saiten und Buende (0 3 7 12): anpassen.
+
+## Oberflaeche
+- Seine Gitarre als Vorlage, in 3D nachgebaut: dunkelgraues Metallic mit Gruenstich, cremefarbenes Schlagbrett, weisse Tonabnehmer, Ahornhals mit schwarzen Punkten, Chrom. Keine Kopfplatte, kein Markenname.
+- Vorschlag: dunkler Raum, rotes Licht von der Seite, eigener Amp im Halbdunkel. Knoepfe und Schalter der Gitarre funktionieren (VOLUME, TONE, TREMOLO, Tonabnehmer), DRIVE/DELAY/HALL am Amp.
+
+## Naechster Schritt
+Testaufnahmen pruefen (tiefes C aus STEG, HALS, MUTES FEST, dazu NOISE): Pegel, Brummen, Stimmung. Danach Geruest aus LUFTGITARRE, Ablaeufe zuerst auf main.
