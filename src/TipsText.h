@@ -18,7 +18,7 @@ static const swtd::TipText kTips[] = {
     { "MUTE", u8"How firmly the hand lies on the strings: up it's a click, down a palm mute that nearly rings. For MUTE and for the muted notes in the patterns." },
     { "FRET", u8"Where the hand is on the neck. Low is bright, high is round, the same note sits on a thicker string." },
     { "NOISE", u8"Fingers on the strings: squeaks, slides, lifting off." },
-    { "VIBRATO", u8"The finger starts to rock when a note is held. The mod wheel does it by hand: the further up, the further the finger goes. Pressing the key harder (aftertouch) works too." },
+    { "VIBRATO", u8"The finger starts to rock when a note is held, every time a little differently. The mod wheel does it too: the further up, the further the finger goes. Pressing the key harder (aftertouch) works as well." },
     { "HUMAN", u8"How far the playing drifts from the grid, and how slowly a chord is strummed. With DOUBLE also: how far the two are apart." },
     { "SWING", u8"Every second sixteenth of a pattern comes later." },
     { "RATE", u8"How fast the tremolo sways. With SYNC in note values, from four bars to a thirty-second." },

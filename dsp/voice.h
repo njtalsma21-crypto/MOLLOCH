@@ -78,17 +78,34 @@ constexpr float MIDDB = -3.f, MIDG = .84f;      /* the middle pickup, computed f
 inline int source(int pick) { return pick <= NECK_MID ? 1 : 0; }      /* neck and bridge are recorded; what lies between is made of the nearer one */
 struct Voice {
     const Stroke *s = nullptr; double pos = 0, rate = 1, note = 0, from = 0; int slideN = 0, slideT = 0, art = OPEN, age = 0, hn = 1, ch = 1; bool on = false, palm = false, mute = false; int stay = 0; float vel = .8f, g = 0, fade = 1, fadeK = 0, env = 1, envK = 1, kL = 1, kM = 1, kH = 1, eL = 1, eM = 1, eH = 1, softMix = 0, drop = 0, fin = 0, finK = 0, level = 0;
-    LP1 l1, l2, soft, sq, b1; Biq fb, tb, sk, eq[3]; Line node, brd; Loop loop; double winA = 0, winB = 0; float th = 0, thK = 0, re = 0, reTo = 0; int ringAt = 0; double ringP = 0; float settle = 0, begin = 1; bool dead = false; float pan = 0, gl = 1, gr = 1, top = 0, swell = 1, swellTo = 1, dull = 0; LP1 dl; int fret = 0, fretAge = 1 << 20; bool real = false; Biq far[2], thin; int pick = BRIDGE;
+    LP1 l1, l2, soft, sq, b1; Biq fb, tb, sk, eq[3]; Line node, brd; Loop loop; double winA = 0, winB = 0; float th = 0, thK = 0, re = 0, reTo = 0; int ringAt = 0; double ringP = 0; float settle = 0, begin = 1; bool dead = false; int rk = 0; float sh = 0; float pan = 0, gl = 1, gr = 1, top = 0, swell = 1, swellTo = 1, dull = 0; LP1 dl; int fret = 0, fretAge = 1 << 20; bool real = false; Biq far[2], thin; int pick = BRIDGE;
 };
 /* a whole stroke as it was recorded: the pick over dead strings, or along one of them */
 struct Shot { const Stroke *s = nullptr; double pos = 0, rate = 1; bool on = false, one = false; float g = 0, fade = 1, fadeK = 0, mix = 0, level = 0; LP1 soft; Biq lo, hi; };
+/* a finger that rocks on a string, as it was measured on 25 recorded notes: the note stands first; then the finger pulls it up and lets it back, a hair below the note.
+   No two swings are alike: each has its own height and its own time; the first are the highest and a little slower. 1 is as far as it goes at most */
+struct Rock {
+    static constexpr int STEP = 16; int age = 1 << 28, wait = 0, n = 0, len = 1, swing = 0; float a = 0, b = 0, at = 0, own = 1; bool going = false, up = false;
+    void still(int w) { wait = w; n = 0; len = 1; swing = 0; a = b = at = 0; going = up = false; }
+    void next(Rng &r)
+    {
+        up = !up; a = b; n = 0; const float hz = (4.0f + .7f * (1 - std::exp(-.5f * swing))) * own * (1 + .13f * r.b());
+        if (up) { b = (.70f + .28f * std::exp(-.35f * std::max(0, swing - 2))) * (1 + .30f * r.b()); swing++; } else b = -.20f * (1 + .35f * r.b());
+        len = std::max(STEP, (int)(SR * (up ? .54f : .46f) / hz));
+    }
+    void tick(Rng &r, bool wanted)
+    {
+        if (age < 1 << 28) age += STEP; if (!going) { if (wait > 0) wait -= STEP; else if (wanted) { going = true; next(r); } return; }
+        n += STEP; while (n >= len) { const int over = n - len; next(r); n = over; } at = a + (b - a) * (.5f - .5f * (float)std::cos(PI * n / len));
+    }
+};
 struct Shown { std::atomic<float> loud { 0 }, fret { -1 }; };
 
 struct Guitarist {
     Tank *tank = nullptr; Voice v[NS][2]; int cur[NS] = {}, last[NS] = {}, home[NS] = { 0, 1, 2, 3, 4, 5 }; float panTo[NS] = {}; struct Later { int wait = 0; double note = 0, seconds = 0; } later[NS];      /* home: which of the six it sounds like; panTo: -1 left, 1 right */
-    Rng r; Tone tone; Hand hand; Biq coil[6][2]; double vph = 0; float vd = 0, vdTo = 0, vr = 1, vrTo = 1, vk[NS] = {}, vl[NS] = {}; int vn = 0; bool second = false;      /* the finger that rocks: where it is, how far it goes (semitones), how fast; each string a hair more or less, a hair later */
+    Rng r; Tone tone; Hand hand; Biq coil[6][2]; Rock rocks[2 * NS + 1]; float vd = 0, vdTo = 0, vk[NS] = {}; int vn = 0;      /* the fingers that rock: how far they go at most (semitones); each string a hair more or less */
     float bend[17] = {}, bendNow[17] = {}; int pickup = BRIDGE; float decay = .5f, noise = .5f, squeak = 0, sqK = .999f; Biq sqF; Shot shot[4]; int shotNow = 0, shotLast[2] = { -1, -1 }, shotPick = -1; Biq place[2];
-    void prepare(Tank *t, uint32_t seed) { tank = t; r.s = seed; for (auto &a : v) for (auto &w : a) w.on = false; for (auto &w : shot) w.on = false; shotPick = -1; for (auto &c : coil) { c[0].set(Biq::LOWSHELF, tone.shelfHz, .6, tone.shelfDb); c[0].clear(); c[1].set(Biq::BELL, tone.coilHz, tone.coilQ, tone.coilDb); c[1].clear(); } vph = vd = vdTo = 0; vr = vrTo = 1; vn = 0; for (int i = 0; i < NS; i++) { vk[i] = 1 + .05f * std::sin(i * 2.4f + (float)(seed % 7)); vl[i] = .10f + .10f * std::sin(i * 1.7f + 1); } std::fill(bend, bend + 17, 0.f); std::fill(bendNow, bendNow + 17, 0.f); std::fill(panTo, panTo + NS, 0.f); for (auto &l : later) l.wait = 0; squeak = 0; }
+    void prepare(Tank *t, uint32_t seed) { tank = t; r.s = seed; for (auto &a : v) for (auto &w : a) w.on = false; for (auto &w : shot) w.on = false; shotPick = -1; for (auto &c : coil) { c[0].set(Biq::LOWSHELF, tone.shelfHz, .6, tone.shelfDb); c[0].clear(); c[1].set(Biq::BELL, tone.coilHz, tone.coilQ, tone.coilDb); c[1].clear(); } vd = vdTo = 0; vn = 0; for (auto &q : rocks) q = Rock(); for (int i = 0; i < NS; i++) vk[i] = 1 + .07f * std::sin(i * 2.4f + (float)(seed % 7)); std::fill(bend, bend + 17, 0.f); std::fill(bendNow, bendNow + 17, 0.f); std::fill(panTo, panTo + NS, 0.f); for (auto &l : later) l.wait = 0; squeak = 0; }
     Voice &now(int s) { return v[s][cur[s]]; }
     bool sounds() const { for (auto &w : shot) if (w.on) return true; for (auto &a : v) for (auto &w : a) if (w.on) return true; return false; }
     const Stroke *choose(double note, int str, bool soft, int kind)
@@ -106,7 +123,7 @@ struct Guitarist {
     {
         v[str][cur[str] ^ 1].pick = pickup;
         Voice &o = now(str); if (o.on && o.fadeK == 0) o.fadeK = (float)(1 / ((hammer ? .009 : .0035) * SR)); cur[str] ^= 1; Voice &w = now(str);
-        w.on = false; w.re = w.reTo = 0; w.art = art; w.note = note; w.vel = vel; w.ch = ch; w.hn = 1; w.age = 0; w.slideN = w.slideT = 0; w.from = 0; w.fade = 1; w.fadeK = 0; w.kL = w.kM = w.kH = w.eL = w.eM = w.eH = 1; w.drop = 0; w.fin = 0; w.l1.z = w.l2.z = w.soft.z = w.sq.z = 0; w.palm = false; w.mute = art == MUTE || art == DEAD; w.dead = art == DEAD; w.level = 0; w.top = 0; w.swell = w.swellTo = 1; w.real = false; w.loop.n = 0; later[str].wait = 0; w.dull = 0; w.fret = 0; w.fretAge = 1 << 20; w.dl.f(2300); w.pan = panTo[str]; side(w);
+        w.on = false; w.sh = 0; land(w); w.re = w.reTo = 0; w.art = art; w.note = note; w.vel = vel; w.ch = ch; w.hn = 1; w.age = 0; w.slideN = w.slideT = 0; w.from = 0; w.fade = 1; w.fadeK = 0; w.kL = w.kM = w.kH = w.eL = w.eM = w.eH = 1; w.drop = 0; w.fin = 0; w.l1.z = w.l2.z = w.soft.z = w.sq.z = 0; w.palm = false; w.mute = art == MUTE || art == DEAD; w.dead = art == DEAD; w.level = 0; w.top = 0; w.swell = w.swellTo = 1; w.real = false; w.loop.n = 0; later[str].wait = 0; w.dull = 0; w.fret = 0; w.fretAge = 1 << 20; w.dl.f(2300); w.pan = panTo[str]; side(w);
         double src = note; if (art == HARM) { w.hn = note >= 76 ? 4 : note >= 69 ? 3 : 2; src = note - (w.hn == 2 ? 12 : w.hn == 3 ? 19.02 : 24); while (src < 38) { src += 12; w.hn = std::max(1, w.hn / 2); } }
         w.s = choose(src, str, vel < .62f || hammer, w.mute ? 2 : source(pickup)); if (w.s == nullptr) return;
         w.rate = semi(src - w.s->note - w.s->cent / 100. + r.b() * .018); w.pos = w.s->at + (hammer ? SR * (.016 + .006 * r.u()) : 70 + r.u() * 26);
@@ -149,14 +166,14 @@ struct Guitarist {
     {
         Voice &o = now(str); const double far = note - o.note; const int n = (int)std::lround(std::fabs(far)), kind = far > 0 ? 6 : 7; if (n < 1 || n > 7 || o.mute || o.hn > 1 || v[str][cur[str] ^ 1].on) return false; keepUp(o);
         const Stroke *b = nullptr; double bs = 1e9; for (auto &q : tank->t) if (q.kind == kind && q.frets == n) { const double t = q.arrive / SR / semi(note - q.note), c = std::fabs(note - q.note) + 1.0 * std::abs(q.str - home[str]) + 5 * std::fabs(std::log2(t / seconds)) + (q.at + q.len == last[str] ? 2.5 : 0) + .9 * r.u(); if (c < bs) { bs = c; b = &q; } } if (b == nullptr) return false; last[str] = b->at + b->len;
-        const double was = o.note; Voice &w = takeOver(str, b, b->at, was, note, .0055); w.real = true; w.re = w.reTo = 0; w.note = note; w.ringP = SR / hz(note); w.rate = semi(note - b->note - b->cent / 100.); w.from = was - note; w.slideN = 0; w.slideT = std::max(1, (int)((b->at + b->arrive - w.pos) / w.rate)); w.dull = 0; w.fret = 0; w.fretAge = 1 << 20;
+        const double was = o.note; Voice &w = takeOver(str, b, b->at, was, note, .0055); w.real = true; land(w); w.re = w.reTo = 0; w.note = note; w.ringP = SR / hz(note); w.rate = semi(note - b->note - b->cent / 100.); w.from = was - note; w.slideN = 0; w.slideT = std::max(1, (int)((b->at + b->arrive - w.pos) / w.rate)); w.dull = 0; w.fret = 0; w.fretAge = 1 << 20;
         if (source(w.pick)) { w.far[0].set(NECKEQ[0].type, NECKEQ[0].hz, NECKEQ[0].q, NECKEQ[0].db); w.far[1].set(NECKEQ[1].type, NECKEQ[1].hz, NECKEQ[1].q, NECKEQ[1].db); if (!o.real) for (auto &q : w.far) q.clear(); } return true;
     }
     /* and without a recording (palm mutes): from fret to fret */
     bool step(int str, double note, double seconds)
     {
         if (Voice &w = now(str); !w.palm && w.s != nullptr && w.hn == 1 && std::fabs(note - w.s->note) > 4.5) regrip(str, note);
-        Voice &w = now(str); const double o = w.real ? 0 : off(w), was = w.note; w.real = false; w.from = was - note + o + w.re; w.re = w.reTo = 0; w.rate *= semi(note - was); w.note = note; w.ringP = SR / hz(note); if (w.palm || w.loop.n > 0) { w.loop.P *= semi(was - note); w.loop.f0 = hz(note); w.loop.gains(1); }
+        Voice &w = now(str); const double o = w.real ? 0 : off(w), was = w.note; land(w); w.real = false; w.from = was - note + o + w.re; w.re = w.reTo = 0; w.rate *= semi(note - was); w.note = note; w.ringP = SR / hz(note); if (w.palm || w.loop.n > 0) { w.loop.P *= semi(was - note); w.loop.f0 = hz(note); w.loop.gains(1); }
         keepUp(w); w.slideN = 0; w.slideT = std::max(1, (int)(SR * seconds)); return true;
     }
     /* far from where it was recorded a string would sound like a toy */
@@ -201,19 +218,24 @@ struct Guitarist {
     void hush() { for (auto &a : v) for (auto &w : a) if (w.on && w.fadeK == 0) w.fadeK = (float)(1 / (.012 * SR)); }
     void finger(float a) { squeak = std::max(squeak, a * noise * .010f); sqK = (float)std::exp(-1 / ((.03 + .03 * r.u()) * SR)); sqF.set(Biq::BELL, 1900 + 900 * r.u(), 3.0, 18); }
     static void side(Voice &w) { const float a = (w.pan + 1) * .785398f; w.gl = 1.414214f * std::cos(a); w.gr = 1.414214f * std::sin(a); }
-    /* fingers that rock on the strings: up and down around the note, so a chord stays in tune with the song; the way up is a little quicker than the way back */
-    double shake(int s) const { if (vd < 1e-5f) return 0; const double p = vph - vl[s]; return vd * vk[s] * (std::sin(p) + .10 * std::sin(2 * p)); }
+    /* a finger has landed on a note: it stands for a while before it rocks, unless the wheel comes up later, then it follows the wheel; notes struck together are one hand and rock together */
+    void land(Voice &w)
+    {
+        const int wait = vdTo > .01f ? (int)(SR * (.35 + .60 * r.u())) : (int)(SR * .10); for (int i = 0; i <= 2 * NS; i++) if (auto &q = rocks[i]; q.age < (int)(.09 * SR) && !q.going) { w.rk = i; q.age = 0; return; }
+        for (int i = 0; i <= 2 * NS; i++) { bool used = false; for (auto &a : v) for (auto &o : a) used |= &o != &w && o.on && o.rk == i; if (used) continue; auto &q = rocks[i]; q.still(wait); q.age = 0; q.own = 1 + .07f * r.b(); w.rk = i; return; }
+    }
+    double shake(int s, Voice &w) { const float to = vd * vk[s] * rocks[w.rk].at; w.sh += (to - w.sh) * .004f; return w.sh; }
     void rock()
     {
-        if (vd < 1e-4f && vdTo <= 0) { vd = 0; vph = 0; return; }      /* it always begins on the note */
-        if (--vn <= 0) { vn = 9600; vrTo = 1 + .06f * r.b(); } vr += (vrTo - vr) * .0002f; vph += 2 * PI * (second ? 3.3 : 3.5) * vr / SR; if (vph > 2 * PI) vph -= 2 * PI; vd += (vdTo - vd) * .0003f;
+        if (--vn > 0) return; vn = Rock::STEP; if (vd < 1e-4f && vdTo <= 0) { if (vd > 0) { vd = 0; for (auto &q : rocks) q.still(0); } for (auto &q : rocks) q.tick(r, false); return; }
+        vd += (vdTo - vd) * .0048f; for (auto &q : rocks) q.tick(r, vdTo > .01f);
     }
     void string(int s, float &L, float &R)
     {
         const double T0 = 1 / hz(OPENS[home[s]]);
         for (auto &w : v[s]) {
             if (!w.on) continue;
-            const double o = w.real ? 0 : off(w), sw = (bendNow[w.ch] + shake(s) + o + w.drop + w.re); w.re += (w.reTo - w.re) * .002f; w.drop *= .99955f; const double ben = semi(sw);
+            const double o = w.real ? 0 : off(w), sw = (bendNow[w.ch] + shake(s, w) + o + w.drop + w.re); w.re += (w.reTo - w.re) * .002f; w.drop *= .99955f; const double ben = semi(sw);
             float y = 0; const int end = w.s->at + w.s->len; w.pos += w.rate * ben;
             if (const int i = (int)w.pos; i + 3 < end) { const float f = (float)(w.pos - i); const int16_t *p = &tank->pcm[(size_t)i]; const float a = p[-1], b = p[0], c = p[1], d = p[2]; const float c1 = .5f * (c - a), c2 = a - 2.5f * b + 2 * c - .5f * d, c3 = .5f * (d - a) + 1.5f * (b - c); y = (((c3 * f + c2) * f + c1) * f + b) * (1 / 32768.f); }
             if (w.palm) {
