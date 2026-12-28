@@ -1,7 +1,9 @@
 # Changes
 
 ## Unreleased
-- [minor] The mod wheel is now a real finger vibrato, measured on a real hand: the note stands first, then the finger pulls it up and lets it back, and no swing is like the other. As far as you push. Aftertouch does the same
+
+## 1.1
+- The mod wheel is now a real finger vibrato, measured on a real hand: the note stands first, then the finger pulls it up and lets it back, and no swing is like the other. As far as you push. Aftertouch does the same
 - The tremolo is what an amp does: louder and quieter, no more wandering from side to side. It has its own DEPTH knob; switch MONO off if you want it to wander
 
 ## 1.0
