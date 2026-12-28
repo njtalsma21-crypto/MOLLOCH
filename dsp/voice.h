@@ -206,7 +206,7 @@ struct Guitarist {
     void rock()
     {
         if (vd < 1e-4f && vdTo <= 0) { vd = 0; vph = 0; return; }      /* it always begins on the note */
-        if (--vn <= 0) { vn = 9600; vrTo = 1 + .06f * r.b(); } vr += (vrTo - vr) * .0002f; vph += 2 * PI * (second ? 4.75 : 5.0) * vr / SR; if (vph > 2 * PI) vph -= 2 * PI; vd += (vdTo - vd) * .0003f;
+        if (--vn <= 0) { vn = 9600; vrTo = 1 + .06f * r.b(); } vr += (vrTo - vr) * .0002f; vph += 2 * PI * (second ? 3.3 : 3.5) * vr / SR; if (vph > 2 * PI) vph -= 2 * PI; vd += (vdTo - vd) * .0003f;
     }
     void string(int s, float &L, float &R)
     {

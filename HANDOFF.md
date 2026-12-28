@@ -13,7 +13,7 @@ Ambient-E-Gitarre in C-Standard mit leichtem Drive, Look Film noir. Am 28.12.202
 - Stimmung C F A# D# G C = MIDI 36 41 46 51 55 60, 22 Buende. Kein Drop C, keine Powerchords, keine Flageoletts, kein Tremolo-Picking. Wichtig: Slides, Palm Mutes, Akkorde.
 - Umschalttasten C0 bis B0 (24-35), D0/D#0 = Hals/Steg; Muster auf G-1 bis A#-1 (19-22); LOW KEYS schaltet alle ab.
 - Hals fuer einzelne Toene, Steg fuer Akkorde und tiefe Toene; beide echt aufgenommen; Mitte aus dem Steg gerechnet (`MIDDLE` in voice.h), die Zwischenstellungen aus dem naeheren.
-- Mod-Rad = Fingervibrato (Tonhoehe, bis 40 Cent um den Ton, 5 Hz, `Guitarist::rock/shake`), Aftertouch ebenso. Tremolo = Lautstaerke wie im Amp (MONO an ab Werk), nur ueber DEPTH; das Wandern von links nach rechts gibt es nur mit MONO aus. In 1.0 lag das wandernde Tremolo auf dem Rad: falsch, sein Urteil.
+- Mod-Rad = Fingervibrato (Tonhoehe, bis 40 Cent um den Ton, 3,5 Hz (5 Hz war ihm zu schnell), `Guitarist::rock/shake`), Aftertouch ebenso. Tremolo = Lautstaerke wie im Amp (MONO an ab Werk), nur ueber DEPTH; das Wandern von links nach rechts gibt es nur mit MONO aus. In 1.0 lag das wandernde Tremolo auf dem Rad: falsch, sein Urteil.
 - Nichts wandert von selbst zwischen links und rechts (der Hall haelt beide Seiten gleich laut).
 - DRIVE in der Mitte = seine eigene Einstellung (an seinen Aufnahmen mit Drive eingemessen, im Mittel 1 bis 2 dB je Terz daneben), links cleaner, rechts dreckiger.
 - Fremde Dateien (Amps, Boxen, Klaenge) gehoeren nie ins Repo. In oeffentlichen Texten steht nichts zum Aufnahmeweg, und es wird kein bestimmter Amp behauptet.
