@@ -103,9 +103,9 @@ struct Shown { std::atomic<float> loud { 0 }, fret { -1 }; };
 
 struct Guitarist {
     Tank *tank = nullptr; Voice v[NS][2]; int cur[NS] = {}, last[NS] = {}, home[NS] = { 0, 1, 2, 3, 4, 5 }; float panTo[NS] = {}; struct Later { int wait = 0; double note = 0, seconds = 0; } later[NS];      /* home: which of the six it sounds like; panTo: -1 left, 1 right */
-    Rng r; Tone tone; Hand hand; Biq coil[6][2]; Rock rocks[2 * NS + 1]; float vd = 0, vdTo = 0, vk[NS] = {}; int vn = 0;      /* the fingers that rock: how far they go at most (semitones); each string a hair more or less */
+    Rng r; Tone tone; Hand hand; Biq coil[6][2]; Rng rr; Rock rocks[2 * NS + 1]; float vd = 0, vdTo = 0, vk[NS] = {}; int vn = 0;      /* the fingers that rock: how far they go at most (semitones); each string a hair more or less */
     float bend[17] = {}, bendNow[17] = {}; int pickup = BRIDGE; float decay = .5f, noise = .5f, squeak = 0, sqK = .999f; Biq sqF; Shot shot[4]; int shotNow = 0, shotLast[2] = { -1, -1 }, shotPick = -1; Biq place[2];
-    void prepare(Tank *t, uint32_t seed) { tank = t; r.s = seed; for (auto &a : v) for (auto &w : a) w.on = false; for (auto &w : shot) w.on = false; shotPick = -1; for (auto &c : coil) { c[0].set(Biq::LOWSHELF, tone.shelfHz, .6, tone.shelfDb); c[0].clear(); c[1].set(Biq::BELL, tone.coilHz, tone.coilQ, tone.coilDb); c[1].clear(); } vd = vdTo = 0; vn = 0; for (auto &q : rocks) q = Rock(); for (int i = 0; i < NS; i++) vk[i] = 1 + .07f * std::sin(i * 2.4f + (float)(seed % 7)); std::fill(bend, bend + 17, 0.f); std::fill(bendNow, bendNow + 17, 0.f); std::fill(panTo, panTo + NS, 0.f); for (auto &l : later) l.wait = 0; squeak = 0; }
+    void prepare(Tank *t, uint32_t seed) { tank = t; r.s = seed; for (auto &a : v) for (auto &w : a) w.on = false; for (auto &w : shot) w.on = false; shotPick = -1; for (auto &c : coil) { c[0].set(Biq::LOWSHELF, tone.shelfHz, .6, tone.shelfDb); c[0].clear(); c[1].set(Biq::BELL, tone.coilHz, tone.coilQ, tone.coilDb); c[1].clear(); } vd = vdTo = 0; vn = 0; rr.s = seed * 31u + 7u; for (auto &q : rocks) q = Rock(); for (int i = 0; i < NS; i++) vk[i] = 1 + .07f * std::sin(i * 2.4f + (float)(seed % 7)); std::fill(bend, bend + 17, 0.f); std::fill(bendNow, bendNow + 17, 0.f); std::fill(panTo, panTo + NS, 0.f); for (auto &l : later) l.wait = 0; squeak = 0; }
     Voice &now(int s) { return v[s][cur[s]]; }
     bool sounds() const { for (auto &w : shot) if (w.on) return true; for (auto &a : v) for (auto &w : a) if (w.on) return true; return false; }
     const Stroke *choose(double note, int str, bool soft, int kind)
@@ -221,14 +221,14 @@ struct Guitarist {
     /* a finger has landed on a note: it stands for a while before it rocks, unless the wheel comes up later, then it follows the wheel; notes struck together are one hand and rock together */
     void land(Voice &w)
     {
-        const int wait = vdTo > .01f ? (int)(SR * (.35 + .60 * r.u())) : (int)(SR * .10); for (int i = 0; i <= 2 * NS; i++) if (auto &q = rocks[i]; q.age < (int)(.09 * SR) && !q.going) { w.rk = i; q.age = 0; return; }
-        for (int i = 0; i <= 2 * NS; i++) { bool used = false; for (auto &a : v) for (auto &o : a) used |= &o != &w && o.on && o.rk == i; if (used) continue; auto &q = rocks[i]; q.still(wait); q.age = 0; q.own = 1 + .07f * r.b(); w.rk = i; return; }
+        const int wait = vdTo > .01f ? (int)(SR * (.35 + .60 * rr.u())) : (int)(SR * .10); for (int i = 0; i <= 2 * NS; i++) if (auto &q = rocks[i]; q.age < (int)(.09 * SR) && !q.going) { w.rk = i; q.age = 0; return; }
+        for (int i = 0; i <= 2 * NS; i++) { bool used = false; for (auto &a : v) for (auto &o : a) used |= &o != &w && o.on && o.rk == i; if (used) continue; auto &q = rocks[i]; q.still(wait); q.age = 0; q.own = 1 + .07f * rr.b(); w.rk = i; return; }
     }
     double shake(int s, Voice &w) { const float to = vd * vk[s] * rocks[w.rk].at; w.sh += (to - w.sh) * .004f; return w.sh; }
     void rock()
     {
-        if (--vn > 0) return; vn = Rock::STEP; if (vd < 1e-4f && vdTo <= 0) { if (vd > 0) { vd = 0; for (auto &q : rocks) q.still(0); } for (auto &q : rocks) q.tick(r, false); return; }
-        vd += (vdTo - vd) * .0048f; for (auto &q : rocks) q.tick(r, vdTo > .01f);
+        if (--vn > 0) return; vn = Rock::STEP; if (vd < 1e-4f && vdTo <= 0) { if (vd > 0) { vd = 0; for (auto &q : rocks) q.still(0); } for (auto &q : rocks) q.tick(rr, false); return; }
+        vd += (vdTo - vd) * .0048f; for (auto &q : rocks) q.tick(rr, vdTo > .01f);
     }
     void string(int s, float &L, float &R)
     {
