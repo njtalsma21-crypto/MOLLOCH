@@ -1,23 +1,29 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (C) 2026 swtdr34mz (MOLLOCH) */
-/* What stands between the guitar and the ear: the tone knob, compressor and overdrive in front, the amp with its speaker, chorus, delay and room behind it. */
+/* What stands between the guitar and the ear: the tone knob and the drive pedal in front, the amp with its speaker, tremolo, delay and hall behind it. */
 #pragma once
 #include "voice.h"
 namespace ml {
 /* 4 x oversampling for everything that distorts */
 struct Over { Biq up[2], dn[2]; void prepare() { for (int i = 0; i < 2; i++) { up[i].set(Biq::LOW, 17000, i ? 1.3 : .54, 0, SR * 4); dn[i].set(Biq::LOW, 17000, i ? 1.3 : .54, 0, SR * 4); up[i].clear(); dn[i].clear(); } }
     template <class F> float run(float x, F f) { float o = 0; for (int k = 0; k < 4; k++) { float u = k == 0 ? x * 4 : 0; for (auto &b : up) u = b.p(u); u = f(u); for (auto &b : dn) u = b.p(u); if (k == 3) o = u; } return o; } };
-struct Front {      /* one guitar's way to the amp */
-    LP1 cut; Biq hump; float tone = 1, env = 0; Over od; Biq lo, dc, top;
-    void prepare() { cut.z = 0; hump.clear(); env = 0; od.prepare(); lo.set(Biq::HIGH, 260, .6); lo.clear(); dc.set(Biq::HIGH, 25, .7); dc.clear(); top.set(Biq::LOW, 5200, .7); top.clear(); knob(1); }
+/* the drive pedal, set by his own recordings with it: a soft first stage that gives way early, a second that holds; tight below, rounded above. As a table over u / (1 + |u|) */
+struct Bite { static constexpr int N = 4096; float t[N + 2];
+    Bite() { auto one = [](double u) { return u / std::pow(1 + std::pow(std::fabs(u), .8), 1.25); }; const double of = one(.096); for (int i = 0; i < N + 2; i++) { const double s = std::min(.9999, std::max(-.9999, 2. * i / N - 1)), u = s / (1 - std::fabs(s)); double y = 2.694 * (one(u + .096) - of); y /= std::sqrt(1 + y * y); t[i] = (float)y; } }
+    float at(float u) const { const float p = (u / (1 + std::fabs(u)) + 1) * (N / 2); const int i = std::min(N, std::max(0, (int)p)); return t[i] + (t[i + 1] - t[i]) * (p - (float)i); } };
+struct Front {      /* one guitar's way to the amp: its tone knob, the pedal */
+    LP1 cut; Biq hump, lo, mid, dc, top[2], eq[3]; float tone = 1, now = 0, g = 1, m = 0; Over od; Bite bite;
+    void prepare() { cut.z = 0; hump.clear(); od.prepare(); lo.set(Biq::HIGH, 155.2, .443); mid.set(Biq::BELL, 1816, .7, -1.55); dc.set(Biq::HIGH, 25, .7); top[0].set(Biq::LOW, 3045, .754); top[1].set(Biq::LOW, 4973, .6); eq[0].set(Biq::BELL, 400, 1.4, 3.5); eq[1].set(Biq::BELL, 1600, 1.4, -3.5); eq[2].set(Biq::BELL, 5150, 1.9, 9); for (auto *b : { &lo, &mid, &dc, &top[0], &top[1], &eq[0], &eq[1], &eq[2] }) b->clear(); knob(1); now = -1; m = 0; }
     void knob(float t) { tone = t; cut.f(260 * std::pow(40., t)); hump.set(Biq::BELL, 700, 1.2, 4.5 * std::max(0.f, 1 - t * 1.6f)); }
-    float p(float x, float comp, float drive)
+    /* the middle is his setting; the pedal comes in over the first third, from there on there is more and more of it */
+    void drive(float d) { if (std::fabs(d - now) < .0005f) return; now = d; g = 9.091f * std::pow(5.f, 2 * d - 1); }
+    /* what the pedal takes away in level is given back behind the amp, so the knob changes the sound and hardly the loudness */
+    static float loud(float d) { const float c = std::min(1.f, d * 4.5f), z = (d - .17f) / .35f; return std::pow(10.f, 4.8f * c * c * (3 - 2 * c) * std::exp(-z * z) / 20); }
+    float p(float x)
     {
         if (tone < .995f) x = hump.p(cut.p(x));
-        const float a = std::fabs(x); env += (a - env) * (a > env ? .0045f : .00016f);
-        if (comp > .003f) { const float th = .16f * std::pow(.10f, comp), s = .72f * std::min(1.f, comp * 1.6f); if (env > th) x *= std::pow(env / th, -s); x *= std::pow(std::max(1.f, .8f / th), .94f * s); }      /* a full chord stays as loud, what's softer comes up */
-        if (drive > .003f) { const float g = 1.5f + 34 * drive * drive, m = std::min(1.f, drive * 5); const float b = lo.p(x); float y = od.run(b * g, [](float u) { u += .22f; return (u / std::sqrt(1 + u * u)) - .21485f; }); y = top.p(dc.p(y)) * (.30f - .10f * drive) + (x - b) * .85f; x += (y - x) * m; }
-        return x;
+        const float to = std::min(1.f, now * 3); m += (to - m) * .0009f; if (m < .0005f && to <= 0) { m = 0; return x; }
+        const float b = lo.p(x); float y = dc.p(od.run(mid.p(b) * g, [this](float u) { return bite.at(u); })); for (auto &q : top) y = q.p(y); for (auto &q : eq) y = q.p(y); y = y * .246f + (x - b) * .089f; const float c = m * m * (3 - 2 * m); return x + (y - x) * c;
     }
 };
 struct Amp {
@@ -60,7 +66,7 @@ struct Behind {
     void prepare()
     {
         for (int k = 0; k < 2; k++) { d[k].assign(ND, 0.f); dark[k].f(2100); dark[k].z = 0; thin[k].set(Biq::HIGH, 130, .7); thin[k].clear(); low[k].set(Biq::HIGH, 150, .7); low[k].clear(); for (int q = 0; q < 4; q++) ap[k][q].assign((size_t)(al(q) + k * 18), 0.f); }
-        for (int k = 0; k < NL; k++) { t[k].assign(M, 0.f); damp[k].f(3300); damp[k].z = 0; sway[k] = k * .785; } pre.assign((size_t)(.023 * SR), 0.f); std::fill(ai, ai + 4, 0); w = tw = pi = 0; lfo = 0; time = timeTo; dec = -1; delay = hall = 0; still = 1 << 20; plate(.4f);
+        for (int k = 0; k < NL; k++) { t[k].assign(M, 0.f); damp[k].f(3300); damp[k].z = 0; sway[k] = k * .785; } pre.assign((size_t)(.023 * SR), 0.f); std::fill(ai, ai + 4, 0); w = tw = pi = 0; lfo = 0; time = timeTo; dec = -1; delay = hall = 0; side[0] = side[1] = 0; still = 1 << 20; plate(.4f);
     }
     void plate(float x) { if (std::fabs(x - dec) < .002f) return; dec = x; const double t60 = .7 * std::pow(26., x); for (int k = 0; k < NL; k++) g[k] = (float)std::pow(10, -3. * len(k) / (t60 * SR)); }      /* .7 to 18 seconds */
     void echo(double seconds) { timeTo = std::min((double)ND - 4096, std::max(480., seconds * SR)); }
@@ -78,10 +84,11 @@ struct Behind {
             tw = (tw + 1) & (M - 1); float o[NL], s = 0; static const double rate[NL] = { .11, .17, .23, .13, .29, .19, .31, .37 };
             for (int k = 0; k < NL; k++) { if ((tw & 15) == 0) { sway[k] += 16 * 2 * PI * rate[k] / SR; if (sway[k] > 2 * PI) sway[k] -= 2 * PI; at[k] = (float)(len(k) + 11 * std::sin(sway[k])); } far[k] += (at[k] - far[k]) * .004f; const float p = (float)tw - far[k]; const int n = (int)std::floor(p); const float f = p - (float)n; o[k] = damp[k].p(t[k][(size_t)(n & (M - 1))] * (1 - f) + t[k][(size_t)((n + 1) & (M - 1))] * f) * g[k]; s += o[k]; }
             s *= .25f; for (int k = 0; k < NL; k++) t[k][(size_t)tw] = y[k & 1] * .34f + o[k] - s;
-            const float q = hall * (.45f + 1.05f * hall) * lift; l += (o[0] + o[2] - o[4] + o[6] * .8f + o[7] * .6f) * q; r += (o[1] + o[3] - o[5] + o[7] * .8f + o[6] * .6f) * q;
+            const float q = hall * (.45f + 1.05f * hall) * lift, u = (o[0] + o[2] - o[4] + o[6] * .8f + o[7] * .6f) * q, v = (o[1] + o[3] - o[5] + o[7] * .8f + o[6] * .6f) * q;
+            side[0] += (u * u - side[0]) * .00026f; side[1] += (v * v - side[1]) * .00026f; const float both = .5f * (side[0] + side[1]) + 1e-12f, a0 = std::min(3.f, std::sqrt(both / (side[0] + .02f * both + 1e-13f))), a1 = std::min(3.f, std::sqrt(both / (side[1] + .02f * both + 1e-13f))); const float L = u * a0, R = v * a1; l += .9f * L + .1f * R; r += .9f * R + .1f * L;      /* one long note lives in few of the plate's resonances, and each side has others: the two are held equally loud, so it never leans to one side */
         }
     }
-    float at[NL] = { 1931, 2389, 2843, 3329, 3907, 4483, 5189, 5987 }, far[NL] = { 1931, 2389, 2843, 3329, 3907, 4483, 5189, 5987 }, lift = 1.35f;
+    float at[NL] = { 1931, 2389, 2843, 3329, 3907, 4483, 5189, 5987 }, far[NL] = { 1931, 2389, 2843, 3329, 3907, 4483, 5189, 5987 }, lift = 1.35f, side[2] = {};
     /* is there still something in the room? */
     float left() const { float a = 0; if (hall > .001f) for (int k = 0; k < NL; k++) for (int i = 0; i < M; i += 97) a = std::max(a, std::fabs(t[k][(size_t)i])); if (delay > .001f) for (int i = 0; i < ND; i += 211) a = std::max(a, std::fabs(d[0][(size_t)i])); return a; }
 };

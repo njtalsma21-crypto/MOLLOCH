@@ -1,4 +1,4 @@
-"""The plugin's pictures from the renders of scene.py: assets.py DIR ../../res/gui [SCALE]      (DIR: dark.exr lit.exr mask.exr gtr.exr sel0..4.exr smoke.npy)
+"""The plugin's pictures from the renders of scene.py: assets.py DIR ../../res/gui [SCALE]      (DIR: dark.exr lit.exr mask.exr gtr.exr sel0..4.exr smoke.npy); also writes src/Places.h
 panel.jpg: at rest, with everything that is written on it; lit.jpg: the same with everything alight; ground.png: where the bare wall is (in front of it the smoke drifts); smoke.jpg: its 96 pictures, 12 x 8;
 smokelight.png: the light it stands in; sel0..4.png: the pickup switch. What turns or changes (figures, names of the patterns, display) is drawn by the plugin."""
 import sys,os,math,re,numpy as np,cv2,OpenEXR
@@ -58,8 +58,24 @@ def behind(i=0):
     z=np.zeros((H,W,3),'f4'); a,b=slice(round(SY0*K),round((SY0+SH)*K)),slice(round(SX0*K),W); d=cv2.resize(smoke[i],(b.stop-b.start,a.stop-a.start),interpolation=cv2.INTER_CUBIC); z[a,b]=np.clip(d,0,1.2)[...,None]*light(yy[a,b]/K,xx[a,b]/K); return z*.34
 def picture(n,lit): z=write(load(n)[...,:3],lit); return z,bloom(z)
 if __name__=='__main__':
-    z,bl=picture('dark',False); g=np.clip(1-load('mask')[...,3:],0,1); full=show(z+behind(0)*g,bl,vig)+grain; bare=show(z,bl,vig)+grain; save(full,'whole.jpg'); save(bare,'panel.jpg'); save(g[:round(SH*K),:,0],'ground.png')
+    z,bl=picture('dark',False); g=np.clip(1-load('mask')[...,3:],0,1); bare=show(z,bl,vig)+grain; save(bare,'panel.jpg'); save(g[:round(SH*K),:,0],'ground.png')
     l,b2=picture('lit',True); save(show(l,b2,vig)+grain,'lit.jpg')
     n=len(smoke); at=np.zeros((8*291,12*530),'f4')
     for i in range(n): at[(i//12)*291:(i//12)*291+291,(i%12)*530:(i%12)*530+530]=smoke[i]
-    save(np.clip(at/1.1,0,1)**.75,'smoke.jpg',80); yy_,xx_=np.mgrid[0:146,0:265].astype('f4'); c=light(yy_*4+2,xx_*4+2+SX0); save(np.clip(c,0,1)**.5,'smokelight.png')
+    save(np.clip(at/1.1,0,1)**.75,'smoke.jpg',80); yy_,xx_=np.mgrid[0:146,0:265].astype('f4'); Y,X=yy_*4+2,xx_*4+2+SX0; c=grade(light(Y,X).astype('f4'))*(1-.46*Q.st(.40,.95,np.sqrt((X/1500-.5)**2*1.1+(Y/960-.5)**2*1.05)*1.35)[...,None]); save(np.clip(c,0,1)**.5,'smokelight.png')      # (already graded and darker towards the edges, the plugin only lays it over the wall)
+    SEL=(302,442,92,84); b=tuple(slice(round(u*K),round((u+v)*K)) for u,v in ((SEL[1],SEL[3]),(SEL[0],SEL[2])))
+    for i in range(5):
+        q=load('sel%d'%i)[...,:3]; q=q[:b[0].stop-b[0].start,:b[1].stop-b[1].start]; c=show(q,bl[b],vig[b],None if GT is None else GT[b])+grain[b]; h,w=c.shape[:2]; y,x=np.mgrid[0:h,0:w]; e=np.minimum(np.minimum(x,w-1-x),np.minimum(y,h-1-y))/(7*K); save(np.dstack([c,np.clip(e,0,1)]),'sel%d.png'%i)
+    # ------------------------------------------------------------ where things are, for the plugin
+    f2=lambda v:'%.1ff'%v; row=lambda L:'{ '+', '.join('{ %s, %s }'%(f2(a),f2(b)) for a,b in L)+' }'; fields=[P(U(FX0+FIELD*(i+.5),sum(STRIP)/2,SZ)[0],U(0,sum(STRIP)/2,SZ)[1],SZ) for i in range(12)]
+    open(H_+'/../../src/Places.h','w').write('''/* Where things are on the panel: written by tools/design/assets.py from the scene, do not edit */
+#pragma once
+namespace places {
+struct At { float x, y; };
+constexpr At KNOB[16] = %s;      /* the middle of the ring */
+constexpr At SKIRT[16] = %s;      /* the middle of the skirt: around it the pointer turns */
+constexpr At GKNOB[3] = %s, GCAP[3] = %s;      /* on the guitar: the skirt, the cap */
+constexpr At BLOCK[12] = %s; constexpr At FRAME[5] = %s; constexpr At MINI[2] = %s; constexpr float STEP0 = %s, STEPX = 21, STEPY = %s;
+}
+'''%(row([(KX[i%8],KY[i//8]) for i in range(16)]),row([P(*U(KX[i%8],KY[i//8],PZ),PZ+.14) for i in range(16)]),row([G_(x,y,.105) for x,y in GKN]),row([G_(x,y,.096+.386) for x,y in GKN]),row(fields),row([(791+119*i,499) for i in range(5)]),row(MINI),f2(806),f2(449)))
+    print({n:os.path.getsize(OUT+'/'+n)//1000 for n in sorted(os.listdir(OUT))})

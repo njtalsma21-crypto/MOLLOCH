@@ -122,6 +122,13 @@ def falls(y,t0,t1):      # dB a second
 DIES={(r['str'],r['note']):falls(r['y'],.35,2.2) for r in rows if r['kind']==0 and not r['soft']}      # a string that was slid along dies more quickly under the finger; here it rings on as if it had been struck
 if '-v' in sys.argv: [print('dies away, dB/s:',n,[round(DIES[s,o+f],1) if DIES.get((s,o+f)) else '-' for f in FR]) for n,(s,o) in ST.items()]
 HS=silence([f'7 Slides/{n}.wav' for n in ST])
+def straight(y,at,note):      # a finger that lands hard pulls the note sharp for a moment, then it sinks: a third of that stays
+    q=[]
+    for t in (.06,.14,.24,.36,.5,.68,.88,1.1,1.3):
+        i=at+int(t*SR); u=y[i-int(.05*SR):i+int(.10*SR)]
+        if len(u)==int(.05*SR)+int(.10*SR): p,c=pitch(u,hz(note)*.96,hz(note)*1.04); q+=[(t+.025,p-note)] if c>.92 and abs(p-note)<.6 else []
+    if len(q)<4: return y.copy()
+    t,p=np.array(q).T; p=np.convolve(np.pad(p,1,'edge'),[.25,.5,.25],'valid'); n=len(y)-at; dev=np.interp(np.arange(n)/SR,t,p-p[-2:].mean())*.67; dev*=np.clip(np.arange(n)/(.02*SR),0,1); pos=np.cumsum(2**(-dev/12))-1; pos=pos[pos<n-2]; return np.concatenate([y[:at],CubicSpline(np.arange(n),y[at:])(pos)])
 for name,(s,o) in ST.items():
     raw=load(f'7 Slides/{name}.wav'); on=[a for a,_ in begins(raw,1.5,-40)]; seq=[(5,7),(7,5),(5,9),(9,5),(5,12),(12,5)]
     if name=='Eb': seq=[(5,7),(7,5)]+seq      # these two he played twice
@@ -131,12 +138,12 @@ for name,(s,o) in ST.items():
         for speed,most in ((0,1e9),(1,.040),(2,.015)):
             y=m[st[0]-int(.075*SR):st[0]]; marks=[]      # as it was played; the time on each fret as long as this speed lets it
             for i in range(n):
-                marks.append(len(y)); p=m[st[i]:st[i+1]] if i<n-1 else last
+                marks.append(len(y)); p=m[st[i]:st[i+1] if i<n-2 else land] if i<n-1 else last
                 if i<n-1:
                     want=max(int(most*SR) if most<1e8 else 10**9,int(2.1*per[i+1]))
                     if len(p)>want*1.15 and len(p)>3*per[i+1]: h=want//2; p,_=join(p[:h+int(.35*per[i+1])],p[len(p)-(want-h)-int(1.0*per[i+1]):],per[i+1],int(.8*per[i+1]))
                 y=np.concatenate([y,p])
-            y=y.copy(); k=int(.05*SR); y[-k:]*=np.linspace(1,0,k)**2; note=o+z; t,c=pitch(y[marks[-1]+int(.30*SR):][:int(.6*SR)],hz(note)*.96,hz(note)*1.04); rows.append(dict(kind=6 if up else 7,str=s,note=note,soft=0,rr=speed,y=y,cent=(t-note)*100 if c>.9 else 0.,lv=1.,g=1.,marks=marks,take=seen)); seen+=1
+            y=straight(y,marks[-1],o+z); k=int(.05*SR); y[-k:]*=np.linspace(1,0,k)**2; note=o+z; t,c=pitch(y[marks[-1]+int(.45*SR):][:int(.7*SR)],hz(note)*.96,hz(note)*1.04); rows.append(dict(kind=6 if up else 7,str=s,note=note,soft=0,rr=speed,y=y,cent=(t-note)*100 if c>.9 else 0.,lv=1.,g=1.,marks=marks,take=seen)); seen+=1
             if speed==0 and '-v' in sys.argv: print(name,a,z,'ms',[round((v-st[0])/48) for v in st],'cent',round(rows[-1]['cent'],1),'rest',round(len(last)/SR,2))
 # loudness: as it was played, single strokes pulled together; soft ones brought up to the hard ones (how hard is the key's business)
 ref=np.exp(np.mean([np.log(r['lv']) for r in rows if r['kind']<2 and not r['soft']])); sf_=np.exp(np.mean([np.log(r['lv']) for r in rows if r['kind']<2 and r['soft']]))
@@ -145,9 +152,13 @@ for r in rows:
     c=(sf_ if r['soft'] else ref); mean=np.exp(np.mean([np.log(q['lv']) for q in rows if q['kind']==r['kind'] and q['soft']==r['soft']])); r['g']=.25/c*(mean/r['lv'])**.92
 for r in shots: r['g']=(.36 if r['kind']<5 else .10)/r['lv']      # one hand, one force: how hard is the key's business
 rows+=shots
+def let(y):      # the pick rests on the string for up to 17 ms before it lets go; then the note would come late, and every one by another time: it begins 4.5 ms before
+    e=np.convolve(np.diff(y[:4800])**2,np.ones(96)/96,'valid'); k=int(np.argmax(e>.1*e[:3000].max())); return max(0,k-int(.0045*SR)+48) if k>.0055*SR else 0
 pcm=[np.zeros(64,'f4')]; at=64; out=[]
 for r in rows:
-    y=r['y']*r['g']; p=abs(y).max()
+    y=r['y']*r['g']
+    if r['kind']<3: q=let(y); y=y[q:].copy(); n=min(q,72); y[:n]*=.5-.5*np.cos(np.pi*np.arange(n)/72)
+    p=abs(y).max()
     if r['kind']<6: out.append((r['note'],r['str'],r['soft']|r['kind']<<1,r['rr'],at,len(y),0,0,r['cent'],p/.92))
     else:      # one recording serves for every way that ends where it ends: it is entered shortly before the fret where that way begins
         M=r['marks']; D=[LEAD if i==0 else min(LEAD,M[i]-M[i-1]-48) for i in range(len(M))]; [out.append((r['note'],r['str'],r['kind']<<1,r['rr'],at+M[i]-D[i],len(y)-M[i]+D[i],M[-1]-M[i]+D[i],len(M)-i,r['cent'],p/.92)) for i in range(len(M))]
