@@ -1,6 +1,6 @@
 # MOLLOCH - Stand 28.12.2026
 
-Ambient-E-Gitarre in C-Standard mit leichtem Drive. Technik von LUFTGITARRE (dort HANDOFF.md lesen). Auf `main` liegen Ablaeufe, Lizenz, Notizen; die Klangmaschine liegt auf dem Zweig `engine` (noch kein PR: ohne CMakeLists.txt wird der Build rot). Es fehlen: Aufnahmen, Huelle (JUCE), Oberflaeche.
+Ambient-E-Gitarre in C-Standard mit leichtem Drive. Technik von LUFTGITARRE (dort HANDOFF.md lesen). Auf `main` liegen Ablaeufe, Lizenz, Notizen; die Klangmaschine liegt auf dem Zweig `engine` (noch kein PR: ohne CMakeLists.txt wird der Build rot). Es fehlen: Aufnahmen, Huelle (JUCE); die Oberflaeche ist gerendert, aber noch nicht im Plugin.
 
 ## Offen
 - Markenregister zum Namen nicht geprueft.
@@ -29,10 +29,11 @@ Ambient-E-Gitarre in C-Standard mit leichtem Drive. Technik von LUFTGITARRE (dor
 - GP180: preset voll (Steg, dann Hals), ohne raum, nur hall, nur delay; moeglichst trocken parallel.
 - `bank.py` aus LUFTGITARRE erwartet andere Saiten und Buende (0 3 7 12): anpassen.
 
-## Oberflaeche
-- Seine Gitarre als Vorlage, in 3D nachgebaut: Farbe "Charcoal Frost" (dunkelgraues Metallic mit Gruenstich), cremefarbenes Schlagbrett, weisse Tonabnehmer, Ahornhals mit schwarzen Punkten, Chrom. Keine Kopfplatte, kein Markenname.
-- Vorschlag, noch nicht abgenommen: MOLLOCH ist der Amp selbst, ein schwarzer Kasten im Dunkeln, die Roehren gluehen wie zwei Augen (Leuchtfarbe Rot-Orange, Schrift Creme). DRIVE weckt ihn auf, HALL laesst Frost ueber die Gitarre wachsen, mehr DRIVE taut ihn auf.
-- Knoepfe und Schalter der Gitarre funktionieren (VOLUME, TONE, TREMOLO, Tonabnehmer), DRIVE/DELAY/HALL am Amp.
+## Oberflaeche (Zweig art/panel, baut auf engine auf; Bild: docs/panel.jpg dort, am 28.12.2026 gezeigt, Abnahme offen)
+- Film noir: Licht durch Jalousie und nasses Fenster faellt auf seine Gitarre (Charcoal Frost, cremefarbenes Schlagbrett, Ahornhals mit schwarzen Punkten, Chrom; keine Kopfplatte, kein Markenname). Fast schwarz-weiss, einzige Leuchtfarbe Glut (rot-orange).
+- Name aus Stahl an der Wand, die beiden O sind Roehren mit Schlitz (Augen): im Plugin sollen sie mit dem Spiel heller werden. Filmstreifen: 5 Bilder = Patterns, 32 Loecher oben = Steps. Zwoelf Bakelit-Tasten C0 bis B0. Regler mit Heizspirale als Skala.
+- 16 Regler: FRET NOISE VIBRATO | HUMAN SWING | RATE DEPTH WAVE (dazu SYNC, MONO) || DRIVE BASS MIDDLE TREBLE | REPEATS LEVEL (dazu Notenwert) | DECAY LEVEL. An der Gitarre VOLUME, TONE, MUTE und der Tonabnehmer-Schalter. Muster-Namen (LAST TRAIN, DEAD END, NO ALIBI, COLD COFFEE) sind Vorschlaege. SQUEEZE und CHORUS der LUFTGITARRE sind weggelassen.
+- Technik: `tools/design/scene.py` (Blender), `maps.py` (Gemaltes), Push auf `art/...` rechnet die Teile aus `now.txt` auf GitHub (Ergebnisse 5 Tage da); dann `join.py DIR dark.exr a`, `join.py DIR lit.exr b`, `mask_m00.exr` als `mask.exr`, `sel0..4.exr`, `smoke.py DIR/smoke.npy`, `assets.py DIR res/gui`; `mock.py DIR OUT 2` malt ein Bild, wie das Plugin aussehen soll. `Places.h` schreibt assets.py noch nicht.
 
 ## Klangmaschine (Zweig engine)
 - `dsp/` aus LUFTGITARRE, Namensraum `ml`. Neu: Stimmung, `Sway` in `board.h` (Tremolo), `Voice::pick` (jede Saite behaelt den Tonabnehmer, mit dem sie angeschlagen wurde: Umschalten knackt nie).
@@ -41,4 +42,4 @@ Ambient-E-Gitarre in C-Standard mit leichtem Drive. Technik von LUFTGITARRE (dor
 - Start-Tonabnehmer: Steg (vorlaeufig).
 
 ## Naechster Schritt
-Testaufnahmen pruefen (tiefes C aus STEG, HALS, MUTES FEST, dazu NOISE): Pegel, Brummen, Stimmung. Dann `bank.py`, Amp, Huelle, Oberflaeche (erst Bild zeigen).
+1. Seine Antwort zum Bild abwarten, Aenderungen einbauen. 2. Huelle (JUCE) nach LUFTGITARRE: `CMakeLists.txt`, `src/`, Parameter wie oben, `swtd-card.json`, Icon. 3. Testaufnahmen pruefen (tiefes C aus STEG, HALS, MUTES FEST, dazu NOISE), dann `bank.py`, Amp, Box.
