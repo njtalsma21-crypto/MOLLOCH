@@ -5,7 +5,7 @@ import sys,os,math,re,numpy as np,cv2,OpenEXR
 from PIL import Image,ImageDraw,ImageFont
 D,OUT=sys.argv[1],sys.argv[2]; K=float(sys.argv[3]) if len(sys.argv)>3 else 2.; H_=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,H_); import maps as Q; F=H_+'/fonts/'; W,H=round(1500*K),round(960*K); S=3 if K<1.5 else 2; k=S*K; os.makedirs(OUT,exist_ok=True)
 load=lambda n:OpenEXR.File(f'{D}/{n}.exr').channels()['RGBA'].pixels.astype('f4')
-src=open(H_+'/scene.py').read(); g_=lambda n:eval(re.search(r'\b'+n+r'=(\([^)]*\)|\[[^\]]*\]|-?[\d.]+)',src)[1]); KX=[100+146*i for i in range(8)]; KY=g_('KY'); STRIP=g_('STRIP'); GKN=g_('GKN'); MINI=g_('MINI'); FIELD,FX0,SZ,PZ,SKIRT,FZ,TZ=[g_(n) for n in('FIELD','FX0','SZ','PZ','SKIRT','FZ','TZ')]; LAMPY=(746,784,822,860); CAPH=.010+.86*.424+.028
+src=open(H_+'/scene.py').read(); g_=lambda n:eval(re.search(r'\b'+n+r'=(\([^)]*\)|\[[^\]]*\]|-?[\d.]+)',src)[1]); KX=[100+146*i for i in range(8)]; KY=g_('KY'); STRIP=g_('STRIP'); GKN=g_('GKN'); MINI=g_('MINI'); FIELD,FX0,SZ,PZ,SKIRT,FZ,TZ=[g_(n) for n in('FIELD','FX0','SZ','PZ','SKIRT','FZ','TZ')]; LAMPY=(744,773,802,831,860); CAPH=.010+.86*.424+.028
 T,DIST=math.radians(13),34.; ct,s_=math.cos(T),math.sin(T)
 def U(px,py,h=0.): a,b=(px-750)/(100*DIST),(480-py)/(100*DIST); d=(a,s_+b*ct,-ct+b*s_); t=(h-ct*DIST)/d[2]; return a*t,-s_*DIST+d[1]*t
 def P(x,y,h): v=(x,y+s_*DIST,h-ct*DIST); dep=v[1]*s_-v[2]*ct; return 750+100*DIST*x/dep,480-100*DIST*(v[1]*ct+v[2]*s_)/dep
@@ -42,7 +42,7 @@ for i,t in enumerate(NAMES): x,y=U(KX[i%8],KY[i//8],PZ); a,b=P(x,y,PZ+CAPH); put
 for (x,y),t in zip(GKN,('VOLUME','TONE','MUTE')): a,b=G_(x,y,.096+.386); put(cap,a,b,t,10.6,.3,'m',33)
 LOW=('OPEN','MUTE','NECK','BRIDGE','DEAD','SLIDE','RING','STOP','DOWN','UP','KNOCK','SCRATCH'); KEYS=('C0','C#0','D0','D#0','E0','F0','F#0','G0','G#0','A0','A#0','B0')
 for i in range(12): x,_=U(FX0+FIELD*(i+.5),sum(STRIP)/2,SZ); y=U(0,sum(STRIP)/2,SZ)[1]; a,b=P(x,y,SZ+.02); put(keyp,a,b-6.0,LOW[i],15.5,1.1,'m',92); put(keyp,a,b+10.6,KEYS[i],11,.7)
-for y,t in zip(LAMPY,('DOUBLE','SOLO','MPE','SPREAD')): put(print_,1281,y,t,16.,1.4,'l')
+for y,t in zip(LAMPY,('DOUBLE','SOLO','MPE','SPREAD','LOW KEYS')): put(print_,1281,y,t,15.,1.2,'l')
 tag=Image.open(H_+'/../../res/swtdr34mz-tag.png').convert('RGBA').split()[3]; w=int(190*k); tag=tag.resize((w,int(tag.height*w/tag.width)),Image.LANCZOS); print_.paste(tag,(int(1346*k-w/2),int(908*k-tag.height/2)))
 print_,keyp,cap=down(print_),down(keyp),down(cap)
 GT=np.clip(load('gtr')[...,3:],0,1) if os.path.exists(D+'/gtr.exr') else None; INK=np.zeros((H,W,3),'f4')+np.array([.0115,.0100,.0080],'f4'); iy,ix=np.mgrid[0:H,0:W]; INK[(np.abs(ix/K-296)<34)&(np.abs(iy/K-383)<14)]=(.190,.112,.022)      # VOLUME is written in gold

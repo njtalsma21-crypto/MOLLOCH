@@ -12,7 +12,7 @@ kx=lambda i:P(U(FX0+FIELD*(i+.5),613,SZ)[0],U(0,613,SZ)[1],SZ)
 for i in (KEY,3): a,b=kx(i); d.rectangle([(a-60)*k,(b-26)*k,(a+60)*k,(b+26)*k],fill=255)
 FR=[(791+119*i,499) for i in range(5)]; a,b=FR[PV]; d.rectangle([(a-54)*k,(b-37)*k,(a+54)*k,(b+37)*k],fill=255)
 for i in (0,3,6,8,11,14,16,19,22,24,27,30): x=806+21*i; d.rectangle([(x-9)*k,440*k,(x+9)*k,458*k],fill=255)
-for x,y in ((1262,860),(785,662)): d.ellipse([(x-12)*k,(y-12)*k,(x+12)*k,(y+12)*k],fill=255)
+for x,y in ((1262,831),(785,662)): d.ellipse([(x-12)*k,(y-12)*k,(x+12)*k,(y+12)*k],fill=255)
 M=down(im); M=cv2.GaussianBlur(M,(0,0),.8*K)[...,None]; near=cv2.GaussianBlur(M[...,0],(0,0),14*K)[...,None]; C=A*(1-M)+B*M; C=1-(1-C)*(1-np.clip(near*(1-M),0,1)*np.array([.30,.065,.012]))
 def text(C,items,col,glow=0.):
     q=new(); [put(q,*t) for t in items]; q=down(q)[...,None]

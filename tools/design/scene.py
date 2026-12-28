@@ -12,7 +12,7 @@ lin=lambda h:tuple((lambda c:c/12.92 if c<=.04045 else ((c+.055)/1.055)**2.4)(in
 KX=[100+146*i for i in range(8)]; KY=(728,878); SKIRT=.375; CAP=.300; COIL=.462; PZ=.36; SZ=.46
 STRIP=(586,640); FIELD=122.4; FX0=15.6; TOP=(12,648,1488,952)
 FILM=(438,560); FRAMES=[(791+119*i,499) for i in range(5)]; FRW=(104,70); FZ=-.66; STEPS=[806+21*i for i in range(32)]; STY=449; MENUS=((1407,480),(1407,518)); MEW=(132,29)
-DISP=(1346,698,212,42); LAMPS=[(1262,y) for y in (746,784,822,860)]; MINI=[(785,662),(1167,662)]
+DISP=(1346,698,212,42); LAMPS=[(1262,y) for y in (744,773,802,831,860)]; MINI=[(785,662),(1167,662)]
 GKN=[(473,627),(410,729),(337,804)]
 WZ=-1.60; TZ=-1.10; NAME=(944,34,538,150); EYES=[]
 EMB=(1.,.165,.018); EMBH=(1.,.36,.080); EMBD=(.030,.0060,.0022)      # the one colour: embers, their heart, embers gone out
