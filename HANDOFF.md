@@ -1,11 +1,12 @@
 # MOLLOCH - Stand 28.12.2026
 
-Ambient-E-Gitarre in C-Standard mit leichtem Drive, Look Film noir. Huelle, Klang und Oberflaeche sind zusammen; Look und Klang (clean) abgenommen. Zweig `plugin`, PR mit `test` + `hold`: Windows-Testversion zum Anhoeren.
+Ambient-E-Gitarre in C-Standard mit leichtem Drive, Look Film noir. Am 28.12.2026 nach der Windows-Testversion zum Release freigegeben (PR #1). Homepage-Karte, Manual und Discord-Post haengen am Release.
 
 ## Offen
-- Sein Urteil zur Testversion: DRIVE, die drei SIGNATURE-Klaenge, Lautstaerken, Muster.
-- Unabhaengiger Pruefer lief am 28.12.: Funde behoben (Mitte klang wie der Steg, DRIVE-Text, Flageolett/Tremolo in der Host-Liste, Platz der Knoepfe). Vor dem Release: Zeichenzeit unter Windows, Markenregister zum Namen, Homepage-Karte, Manual, Discord (Sammeltext), Tempo seines Presets.
-- Idee von ihm gut gefunden, noch nicht da: Frost, der mit HALL ueber die Gitarre waechst.
+- Markenregister zum Namen nicht geprueft (nur Websuche: kein Plugin, Amp oder Pedal gefunden).
+- Zeichenzeit unter Windows nicht gemessen (hier, in Software: 12 ms fuer das ganze Fenster).
+- Sein Urteil zu einzelnen Mustern, SIGNATURE-Klaengen und zur gerechneten Mittelstellung; Tempo seines Presets.
+- Idee, noch nicht da: Frost, der mit HALL ueber die Gitarre waechst.
 
 ## Entscheidungen
 - Name MOLLOCH (Moll + Moloch). NACHTSCHICHT verworfen: es gibt schon ein VST3/AU mit dem Namen.
