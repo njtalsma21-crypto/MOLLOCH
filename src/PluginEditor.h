@@ -5,6 +5,7 @@
  * embers, an amp covered in leather with the knobs, a heating coil around each. All of it is a rendered 3D model in two pictures, at rest and with every
  * light on (tools/design); this code cuts the lights out of the second one. */
 #pragma once
+#include "SkinManager.h"
 #include "PluginProcessor.h"
 #include "Pictures.h"
 #include "SwtdKofi.h"
@@ -131,6 +132,7 @@ public:
     szoom::Driver zoom;                      /* (after the panel: gone before it) */
     juce::Component *welcomeCard() const { return card.get(); }
 private:
+std::make_unique<molloch::SkinOverlayComponent>(proc.apvts);, 
     void timerCallback() override;
     std::unique_ptr<swtd::Tips> tips; std::unique_ptr<swtd::ValueEntry> values; std::unique_ptr<welcome::Card> card;
     double wanted() const;
