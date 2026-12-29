@@ -70,6 +70,8 @@ file(GLOB ML_DATA CONFIGURE_DEPENDS res/gui/*.jpg res/gui/*.png res/gui/*.ttf)
 list(APPEND ML_DATA res/swtdr34mz-tag.png)
 file(GLOB ML_NOTES CONFIGURE_DEPENDS res/tones/*.ogg res/tones/*.bin)      # the recorded tones (tools/real/pack.py)
 list(APPEND ML_DATA ${ML_NOTES})
+file(GLOB ML_SKINS CONFIGURE_DEPENDS res/skins/*.png)
+list(APPEND ML_DATA ${ML_SKINS})
 juce_add_binary_data(MLData SOURCES ${ML_DATA})
 juce_add_binary_data(MollochSkins SOURCES
     res/skins/skin_01_platinum_blue.png
@@ -100,7 +102,6 @@ target_compile_definitions(Molloch PUBLIC
 target_link_libraries(Molloch
     PRIVATE
         MLData
-        MollochSkins
         juce::juce_audio_utils
     PUBLIC
         juce::juce_recommended_config_flags
