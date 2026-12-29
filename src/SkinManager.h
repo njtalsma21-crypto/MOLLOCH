@@ -36,6 +36,10 @@ public:
     {
         loadSkins();
 
+        // Make skin click-through so underlying controls work
+        setInterceptsMouseClicks(false, true);
+
+        // Create dials
         const char* paramIds[16] = {
             "fret", "noise", "vibrato", "human", "swing", "rate", "depth", "wave",
             "drive", "bass", "middle", "treble", "repeats", "delayLevel", "decay", "hallLevel"
@@ -47,13 +51,30 @@ public:
             s->setLookAndFeel(&dialLnf);
             s->setPopupDisplayEnabled(true, false, this);
             addAndMakeVisible(s);
-            setInterceptsMouseClicks(false, false);
 
             if (apvts.getParameter(paramIds[i]) != nullptr)
                 attachments.add(new juce::AudioProcessorValueTreeState::SliderAttachment(apvts, paramIds[i], *s));
         }
 
-           skinButton.setButtonText("SKIN");
+        // Create mode buttons
+        const char* modeIds[12] = {
+            "open", "mute", "neck", "bridge", "dead", "slide",
+            "ring", "stop", "down", "up", "knock", "scratch"
+        };
+
+        for (int i = 0; i < 12; ++i)
+        {
+            auto* btn = modeButtons.add(new juce::TextButton(modeIds[i]));
+            btn->setColour(juce::TextButton::buttonColourId, juce::Colour(0xff181b22));
+            btn->setColour(juce::TextButton::textColourOffId, juce::Colour(0xffff8c2a));
+            addAndMakeVisible(btn);
+
+            if (apvts.getParameter(modeIds[i]) != nullptr)
+                buttonAttachments.add(new juce::AudioProcessorValueTreeState::ButtonAttachment(apvts, modeIds[i], *btn));
+        }
+
+        // Create skin button
+        skinButton.setButtonText("SKIN");
         skinButton.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff181b22));
         skinButton.setColour(juce::TextButton::textColourOffId, juce::Colour(0xffff8c2a));
         skinButton.setTooltip("Click to switch MOLLOCH skin");
@@ -82,31 +103,49 @@ public:
     }
 
     void resized() override
-{
-    const float w = static_cast<float>(getWidth());
-    const float h = static_cast<float>(getHeight());
-
-    const float colX[8] = { 0.081f, 0.176f, 0.270f, 0.373f, 0.467f, 0.570f, 0.672f, 0.774f };
-    const float rowY[2] = { 0.760f, 0.908f };
-    const int knobSize = juce::roundToInt(w * 0.064f);
-
-    int idx = 0;
-    for (int r = 0; r < 2; ++r)
     {
-        for (int c = 0; c < 8; ++c)
-        {
-            if (idx < dials.size())
-            {
-                int kx = juce::roundToInt(colX[c] * w);
-                int ky = juce::roundToInt(rowY[r] * h);
-                dials[idx]->setBounds(kx - knobSize / 2, ky - knobSize / 2, knobSize, knobSize);
-            }
-            ++idx;
-        }
-    }
+        const float w = static_cast<float>(getWidth());
+        const float h = static_cast<float>(getHeight());
 
-    skinButton.setBounds(getWidth() - 78, 12, 64, 24);
-}
+        // Position dials
+        const float colX[8] = { 0.081f, 0.176f, 0.270f, 0.373f, 0.467f, 0.570f, 0.672f, 0.774f };
+        const float rowY[2] = { 0.760f, 0.908f };
+        const int knobSize = juce::roundToInt(w * 0.064f);
+
+        int idx = 0;
+        for (int r = 0; r < 2; ++r)
+        {
+            for (int c = 0; c < 8; ++c)
+            {
+                if (idx < dials.size())
+                {
+                    int kx = juce::roundToInt(colX[c] * w);
+                    int ky = juce::roundToInt(rowY[r] * h);
+                    dials[idx]->setBounds(kx - knobSize / 2, ky - knobSize / 2, knobSize, knobSize);
+                }
+                ++idx;
+            }
+        }
+
+        // Position mode buttons
+        const float modeX[12] = {
+            0.040f, 0.130f, 0.215f, 0.305f, 0.395f, 0.480f,
+            0.565f, 0.650f, 0.735f, 0.820f, 0.905f, 0.985f
+        };
+        const float modeY = 0.665f;
+        const int modeBtnW = juce::roundToInt(w * 0.075f);
+        const int modeBtnH = juce::roundToInt(h * 0.045f);
+
+        for (int i = 0; i < modeButtons.size(); ++i)
+        {
+            int bx = juce::roundToInt(modeX[i] * w) - modeBtnW / 2;
+            int by = juce::roundToInt(modeY * h);
+            modeButtons[i]->setBounds(bx, by, modeBtnW, modeBtnH);
+        }
+
+        // Position skin button
+        skinButton.setBounds(getWidth() - 78, 12, 64, 24);
+    }
 
 private:
     void loadSkins()
@@ -123,6 +162,8 @@ private:
     TransparentDialLookAndFeel dialLnf;
     juce::OwnedArray<juce::Slider> dials;
     juce::OwnedArray<juce::AudioProcessorValueTreeState::SliderAttachment> attachments;
+    juce::OwnedArray<juce::TextButton> modeButtons;
+    juce::OwnedArray<juce::AudioProcessorValueTreeState::ButtonAttachment> buttonAttachments;
     juce::TextButton skinButton;
     juce::Array<juce::Image> skins;
     int currentSkin = 0;
