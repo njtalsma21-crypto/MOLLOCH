@@ -1,0 +1,33 @@
+Open your MOLLOCH repo's Code tab (main branch).
+Click .github -> workflows -> Add file (top right) -> Create new file.
+Type windows-vst3.yml into the filename box (so the path bar reads MOLLOCH / .github / workflows / windows-vst3.yml).
+Paste this exact code into the editor:
+name: Windows VST3
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  windows-vst3:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Configure Windows VST3
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build Windows VST3
+        run: cmake --build build --config Release -j 4
+
+      - name: Upload Windows VST3
+        uses: actions/upload-artifact@v4
+        with:
+          name: MOLLOCH-Windows-VST3
+          path: build/**/*_artefacts/**/VST3/**
+Click Commit changes directly to main.
+Go to Actions -> click Windows VST3 on the left -> click Run workflow -> Run workflow, and once it turns green, download MOLLOCH-Windows-VST3 from Artifacts at the bottom.
