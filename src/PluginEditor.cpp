@@ -347,6 +347,10 @@ void Panel::timerCallback() { const double now = juce::Time::getMillisecondCount
 GuitarEditor::GuitarEditor(GuitarProcessor &p) : AudioProcessorEditor(p), panel(p), zoom(*this, panel, Panel::W, Panel::H, EMBER, EMBER), proc(p)
 {
     addAndMakeVisible(panel); zoom.setSections(Panel::sections());
+     skinOverlay = std::make_unique<molloch::SkinOverlayComponent>(proc.apvts);
+    addAndMakeVisible(*skinOverlay);
+    skinOverlay->toFront(false);
+    setSize(1200, 800);
     setResizable(true, true); setResizeLimits(Panel::W * 2 / 5, Panel::H * 2 / 5, Panel::W * 2, Panel::H * 2); getConstrainer()->setFixedAspectRatio((double)Panel::W / Panel::H);
     const bool kept = proc.uiScale > 0.1; double s = kept ? proc.uiScale : winsize::last(0);
     if (auto *d = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()) { const auto a = d->userArea; const double part = s > 0.1 ? 0.92 : 0.70, most = juce::jmin(a.getWidth() * part / Panel::W, a.getHeight() * part / Panel::H); s = s > 0.1 ? juce::jmin(s, most) : juce::jmin(1.0, most); }
@@ -380,6 +384,6 @@ void GuitarEditor::timerCallback()      /* also when the window moves to a scree
 }
 void GuitarEditor::resized()
 {
-    const float s = (float)getWidth() / (float)Panel::W; panel.setTopLeftPosition(0, 0); zoom.resized(); if (card != nullptr) card->setBounds(getLocalBounds());
-    if (ready) { proc.uiScale = s; startTimer(160); }       /* while it is drawn larger the pictures only stretch */
+      if (skinOverlay != nullptr)
+        skinOverlay->setBounds(getLocalBounds());
 }
