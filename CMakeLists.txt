@@ -46,14 +46,6 @@ else()
 endif()
 
 juce_add_plugin(Molloch
-juce_add_binary_data(MollochSkins SOURCES
-    res/skins/skin_01_platinum_blue.png
-    res/skins/skin_02_gold_pool.png
-    res/skins/skin_03_toy_diorama.png
-    res/skins/skin_04_holo_cyan.png
-    res/skins/skin_05_hiphop_cassette.png
-    res/skins/skin_06_nasa_moon.png
-)
     ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/res/icon.png"
     PRODUCT_NAME "MOLLOCH"
     COMPANY_NAME "swtdr34mz"
@@ -79,6 +71,16 @@ list(APPEND ML_DATA res/swtdr34mz-tag.png)
 file(GLOB ML_NOTES CONFIGURE_DEPENDS res/tones/*.ogg res/tones/*.bin)      # the recorded tones (tools/real/pack.py)
 list(APPEND ML_DATA ${ML_NOTES})
 juce_add_binary_data(MLData SOURCES ${ML_DATA})
+
+juce_add_binary_data(MollochSkins SOURCES
+    res/skins/skin_01_platinum_blue.png
+    res/skins/skin_02_gold_pool.png
+    res/skins/skin_03_toy_diorama.png
+    res/skins/skin_04_holo_cyan.png
+    res/skins/skin_05_hiphop_cassette.png
+    res/skins/skin_06_nasa_moon.png
+)
+
 set(ML_SOURCES src/PluginProcessor.cpp src/PluginEditor.cpp)
 set(ML_INCLUDES src common dsp)
 
@@ -99,6 +101,7 @@ target_compile_definitions(Molloch PUBLIC
 target_link_libraries(Molloch
     PRIVATE
         MLData
+        MollochSkins
         juce::juce_audio_utils
     PUBLIC
         juce::juce_recommended_config_flags
