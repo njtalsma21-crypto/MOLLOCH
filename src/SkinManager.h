@@ -93,10 +93,9 @@ public:
         {
             for (int c = 0; c < 8; ++c)
             {
-                const int idx = r * 8 + c;
-                const int cx = juce::roundToInt(w * colX[c]);
-                const int cy = juce::roundToInt(h * rowY[r]);
-                dials[idx]->setBounds(cx - knobSize / 2, cy - knobSize / 2, knobSize, knobSize);
+                        const float colX[8] = { 0.081f, 0.176f, 0.270f, 0.373f, 0.467f, 0.570f, 0.672f, 0.774f };
+        const float rowY[2] = { 0.760f, 0.908f };
+        const int knobSize = juce::roundToInt(w * 0.064f);
          }
         }
 
