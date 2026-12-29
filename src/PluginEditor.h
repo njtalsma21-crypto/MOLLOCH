@@ -131,15 +131,6 @@ public:
     ml_ui::Panel panel;
     szoom::Driver zoom;                      /* (after the panel: gone before it) */
     juce::Component *welcomeCard() const { return card.get(); }
-public:
-    explicit GuitarEditor(GuitarProcessor &);
-    ~GuitarEditor() override;
-    void paint(juce::Graphics &g) override { g.fillAll(juce::Colour(0xff060708)); }
-    void resized() override;
-    void sharp() { stopTimer(); timerCallback(); timerCallback(); }
-    ml_ui::Panel panel;
-    szoom::Driver zoom;                      /* (after the panel: gone before it) */
-    juce::Component *welcomeCard() const { return card.get(); }
 private:
     std::unique_ptr<molloch::SkinOverlayComponent> skinOverlay;
     void timerCallback() override;
