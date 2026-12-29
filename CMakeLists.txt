@@ -46,6 +46,14 @@ else()
 endif()
 
 juce_add_plugin(Molloch
+juce_add_binary_data(MollochSkins SOURCES
+    res/skins/skin_01_platinum_blue.png
+    res/skins/skin_02_gold_pool.png
+    res/skins/skin_03_toy_diorama.png
+    res/skins/skin_04_holo_cyan.png
+    res/skins/skin_05_hiphop_cassette.png
+    res/skins/skin_06_nasa_moon.png
+)
     ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/res/icon.png"
     PRODUCT_NAME "MOLLOCH"
     COMPANY_NAME "swtdr34mz"
