@@ -131,11 +131,24 @@ public:
     ml_ui::Panel panel;
     szoom::Driver zoom;                      /* (after the panel: gone before it) */
     juce::Component *welcomeCard() const { return card.get(); }
+public:
+    explicit GuitarEditor(GuitarProcessor &);
+    ~GuitarEditor() override;
+    void paint(juce::Graphics &g) override { g.fillAll(juce::Colour(0xff060708)); }
+    void resized() override;
+    void sharp() { stopTimer(); timerCallback(); timerCallback(); }
+    ml_ui::Panel panel;
+    szoom::Driver zoom;                      /* (after the panel: gone before it) */
+    juce::Component *welcomeCard() const { return card.get(); }
 private:
-std::make_unique<molloch::SkinOverlayComponent>(proc.apvts);, 
+    std::unique_ptr<molloch::SkinOverlayComponent> skinOverlay;
     void timerCallback() override;
-    std::unique_ptr<swtd::Tips> tips; std::unique_ptr<swtd::ValueEntry> values; std::unique_ptr<welcome::Card> card;
+    std::unique_ptr<swtd::Tips> tips;
+    std::unique_ptr<swtd::ValueEntry> values;
+    std::unique_ptr<welcome::Card> card;
     double wanted() const;
-    GuitarProcessor &proc; bool ready = false; double nearBefore = 0;
+    GuitarProcessor &proc;
+    bool ready = false;
+    double nearBefore = 0;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(GuitarEditor)
 };
