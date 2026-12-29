@@ -52,8 +52,9 @@ public:
                 attachments.add(new juce::AudioProcessorValueTreeState::SliderAttachment(apvts, paramIds[i], *s));
         }
 
-        skinButton.setButtonText("");
-        skinButton.setAlpha(0.0f);
+           skinButton.setButtonText("SKIN");
+        skinButton.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff181b22));
+        skinButton.setColour(juce::TextButton::textColourOffId, juce::Colour(0xffff8c2a));
         skinButton.setTooltip("Click to switch MOLLOCH skin");
         skinButton.onClick = [this]
         {
@@ -79,7 +80,7 @@ public:
             g.drawImage(img, getLocalBounds().toFloat(), juce::RectanglePlacement::stretchToFit);
     }
 
-    void resized() override
+      void resized() override
     {
         const float w = static_cast<float>(getWidth());
         const float h = static_cast<float>(getHeight());
@@ -96,11 +97,10 @@ public:
                 const int cx = juce::roundToInt(w * colX[c]);
                 const int cy = juce::roundToInt(h * rowY[r]);
                 dials[idx]->setBounds(cx - knobSize / 2, cy - knobSize / 2, knobSize, knobSize);
-            }
+         }
         }
 
-        skinButton.setBounds(juce::roundToInt(w * 0.63f), juce::roundToInt(h * 0.02f),
-                             juce::roundToInt(w * 0.35f), juce::roundToInt(h * 0.16f));
+        skinButton.setBounds(getWidth() - 78, 12, 64, 24);
     }
 
 private:
