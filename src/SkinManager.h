@@ -85,9 +85,9 @@ public:
         const float w = static_cast<float>(getWidth());
         const float h = static_cast<float>(getHeight());
 
-        const float colX[8] = { 0.068f, 0.160f, 0.252f, 0.358f, 0.450f, 0.556f, 0.658f, 0.760f };
-        const float rowY[2] = { 0.715f, 0.875f };
-        const int knobSize = juce::roundToInt(w * 0.068f);
+        const float colX[8] = { 0.073f, 0.167f, 0.262f, 0.365f, 0.459f, 0.562f, 0.664f, 0.766f };
+        const float rowY[2] = { 0.742f, 0.892f };
+        const int knobSize = juce::roundToInt(w * 0.062f);
 
         for (int r = 0; r < 2; ++r)
         {
