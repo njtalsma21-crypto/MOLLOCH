@@ -47,6 +47,7 @@ public:
             s->setLookAndFeel(&dialLnf);
             s->setPopupDisplayEnabled(true, false, this);
             addAndMakeVisible(s);
+            setInterceptsMouseClicks(false, false);
 
             if (apvts.getParameter(paramIds[i]) != nullptr)
                 attachments.add(new juce::AudioProcessorValueTreeState::SliderAttachment(apvts, paramIds[i], *s));
@@ -80,27 +81,32 @@ public:
             g.drawImage(img, getLocalBounds().toFloat(), juce::RectanglePlacement::stretchToFit);
     }
 
-      void resized() override
+    void resized() override
+{
+    const float w = static_cast<float>(getWidth());
+    const float h = static_cast<float>(getHeight());
+
+    const float colX[8] = { 0.081f, 0.176f, 0.270f, 0.373f, 0.467f, 0.570f, 0.672f, 0.774f };
+    const float rowY[2] = { 0.760f, 0.908f };
+    const int knobSize = juce::roundToInt(w * 0.064f);
+
+    int idx = 0;
+    for (int r = 0; r < 2; ++r)
     {
-        const float w = static_cast<float>(getWidth());
-        const float h = static_cast<float>(getHeight());
-
-        const float colX[8] = { 0.073f, 0.167f, 0.262f, 0.365f, 0.459f, 0.562f, 0.664f, 0.766f };
-        const float rowY[2] = { 0.742f, 0.892f };
-        const int knobSize = juce::roundToInt(w * 0.062f);
-
-        for (int r = 0; r < 2; ++r)
+        for (int c = 0; c < 8; ++c)
         {
-            for (int c = 0; c < 8; ++c)
+            if (idx < dials.size())
             {
-                        const float colX[8] = { 0.081f, 0.176f, 0.270f, 0.373f, 0.467f, 0.570f, 0.672f, 0.774f };
-        const float rowY[2] = { 0.760f, 0.908f };
-        const int knobSize = juce::roundToInt(w * 0.064f);
-         }
+                int kx = juce::roundToInt(colX[c] * w);
+                int ky = juce::roundToInt(rowY[r] * h);
+                dials[idx]->setBounds(kx - knobSize / 2, ky - knobSize / 2, knobSize, knobSize);
+            }
+            ++idx;
         }
-
-        skinButton.setBounds(getWidth() - 78, 12, 64, 24);
     }
+
+    skinButton.setBounds(getWidth() - 78, 12, 64, 24);
+}
 
 private:
     void loadSkins()
