@@ -5,11 +5,13 @@
  * embers, an amp covered in leather with the knobs, a heating coil around each. All of it is a rendered 3D model in two pictures, at rest and with every
  * light on (tools/design); this code cuts the lights out of the second one. */
 #pragma once
+#include "SkinManager.h"
 #include "PluginProcessor.h"
 #include "Pictures.h"
 #include "SwtdKofi.h"
 #include "SwtdHelp.h"
-#include "SectionZoom.h"#include "SkinManager.h"
+#include "SwtdWelcome.h"
+#include "SectionZoom.h"
 
 namespace ml_ui {
 class Panel;
@@ -131,27 +133,8 @@ public:
     juce::Component *welcomeCard() const { return card.get(); }
 private:
     void timerCallback() override;
-namespace welcome { class Card; }
-namespace molloch { class SkinOverlayComponent; }
-
-class MollochAudioProcessorEditor  // keep your existing base classes here
-{
-class MollochAudioProcessorEditor : public juce::AudioProcessorEditor
-{
-    // ...
-    std::unique_ptr<swtd::Tips> tips;
-    std::unique_ptr<swtd::ValueEntry> values;
-    std::unique_ptr<welcome::Card> card;
-};
     std::unique_ptr<swtd::Tips> tips; std::unique_ptr<swtd::ValueEntry> values; std::unique_ptr<welcome::Card> card;
     double wanted() const;
     GuitarProcessor &proc; bool ready = false; double nearBefore = 0;
-    std::unique_ptr<molloch::SkinOverlayComponent> skinOverlay;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(GuitarEditor)
-};
-    bool ready = false;
-    double nearBefore = 0;
-    std::unique_ptr<molloch::SkinOverlayComponent> skinOverlay;
-     std::unique_ptr<welcome::Card> card;
-JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MollochAudioProcessorEditor)
 };
