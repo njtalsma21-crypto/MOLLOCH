@@ -131,8 +131,11 @@ public:
     juce::Component *welcomeCard() const { return card.get(); }
 private:
     void timerCallback() override;
-namespace welcome { struct Card; }
+namespace welcome { class Card; }
+namespace molloch { class SkinOverlayComponent; }
 
+class MollochAudioProcessorEditor  // keep your existing base classes here
+{
 class MollochAudioProcessorEditor : public juce::AudioProcessorEditor
 {
     // ...
