@@ -5,7 +5,7 @@
  * embers, an amp covered in leather with the knobs, a heating coil around each. All of it is a rendered 3D model in two pictures, at rest and with every
  * light on (tools/design); this code cuts the lights out of the second one. */
 #pragma once
-#include "SkinManager.h"
+std::unique_ptr<molloch::SkinOverlayComponent> skinOverlay;
 #include "PluginProcessor.h"
 #include "Pictures.h"
 #include "SwtdKofi.h"
