@@ -9,9 +9,7 @@
 #include "Pictures.h"
 #include "SwtdKofi.h"
 #include "SwtdHelp.h"
-#include "SwtdWelcome.h"
-#include "SectionZoom.h"
-#include "SkinManager.h"
+#include "SectionZoom.h"#include "SkinManager.h"
 
 namespace ml_ui {
 class Panel;
@@ -141,5 +139,6 @@ private:
 };
     bool ready = false;
     double nearBefore = 0;
+    std::unique_ptr<molloch::SkinOverlayComponent> skinOverlay;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(GuitarEditor)
 };
