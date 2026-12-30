@@ -23,7 +23,9 @@ private:
         
         // FIXED LINE: Uses std::make_unique AND passes the required 'true' boolean argument
         juce::OggVorbisAudioFormat ogg; 
-        std::unique_ptr<juce::AudioFormatReader> r(ogg.createReaderFor(std::make_unique<juce::MemoryInputStream>(o, (size_t)size, false), true)); 
+        // Change: format.createReaderFor(stream, true)
+// To:
+auto* reader = format.createReaderFor(stream.release(), true);
         if (r == nullptr) return;
         
         const int len = (int)juce::jmin((juce::int64)tank.total, r->lengthInSamples); tank.pcm.assign((size_t)tank.total + 64, 0); juce::AudioBuffer<float> b((int)r->numChannels, 32768);
