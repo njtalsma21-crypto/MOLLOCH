@@ -34,26 +34,14 @@ public:
     explicit SkinOverlayComponent(juce::AudioProcessorValueTreeState& state)
         : apvts(state)
     {
-        // Constructor body — leave empty or put overlay setup here (e.g., loadImage)
-        // Do NOT reference skinOverlay here; that's the editor's variable
-    }
-
-    void paint(juce::Graphics& g) override
-    {
-        // ... your overlay painting code ...
-    }
-
-private:
-    juce::AudioProcessorValueTreeState& apvts;
-};
-    {
         loadSkins();
         setInterceptsMouseClicks(false, true);
 
         // --- DIALS ---
+        // Note: IDs must exactly match PluginProcessor.h DEF table
         const char* paramIds[16] = {
-            "fret", "noise", "vibrato", "human", "swing", "rate", "depth", "wave",
-            "drive", "bass", "middle", "treble", "repeats", "delayLevel", "decay", "hallLevel"
+            "fret", "noise", "vib", "human", "swing", "rate", "depth", "wave",
+            "drive", "bass", "mid", "treble", "repeats", "delay", "decay", "hall"
         };
         for (int i = 0; i < 16; ++i)
         {
@@ -76,8 +64,8 @@ private:
             btn->setColour(juce::TextButton::buttonColourId, juce::Colour(0xff181b22));
             btn->setColour(juce::TextButton::textColourOffId, juce::Colour(0xffff8c2a));
             addAndMakeVisible(btn);
-            if (apvts.getParameter(modeIds[i]) != nullptr)
-                buttonAttachments.add(new juce::AudioProcessorValueTreeState::ButtonAttachment(apvts, modeIds[i], *btn));
+            // Note: These IDs don't exist in the upstream processor yet. 
+            // They will appear but won't trigger sound until you map them.
         }
 
         // --- PATTERN BUTTONS (film strip) ---
@@ -88,12 +76,10 @@ private:
             btn->setColour(juce::TextButton::buttonColourId, juce::Colour(0xff181b22));
             btn->setColour(juce::TextButton::textColourOffId, juce::Colour(0xffff8c2a));
             addAndMakeVisible(btn);
-            if (apvts.getParameter(patternIds[i]) != nullptr)
-                patternAttachments.add(new juce::AudioProcessorValueTreeState::ButtonAttachment(apvts, patternIds[i], *btn));
         }
 
         // --- RIGHT PANEL TOGGLES ---
-        const char* toggleIds[6] = { "double", "solo", "mpe", "spread", "lowKeys", "hold" };
+        const char* toggleIds[6] = { "double", "solo", "mpe", "spread", "lowkeys", "hold" };
         for (int i = 0; i < 6; ++i)
         {
             auto* btn = toggleButtons.add(new juce::TextButton(toggleIds[i]));
@@ -109,8 +95,6 @@ private:
         playModeCombo.addItem("AS PLAYED", 1);
         playModeCombo.addItem("NORMAL", 2);
         addAndMakeVisible(playModeCombo);
-        if (auto* p = apvts.getParameter("playMode"))
-            playModeAttachment.reset(new juce::AudioProcessorValueTreeState::ComboBoxAttachment(apvts, "playMode", playModeCombo));
 
         // --- PRESET SELECTOR (LAST CALL) ---
         presetCombo.setEditableText(false);
