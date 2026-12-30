@@ -34,6 +34,19 @@ public:
     explicit SkinOverlayComponent(juce::AudioProcessorValueTreeState& state)
         : apvts(state)
     {
+        // Constructor body — leave empty or put overlay setup here (e.g., loadImage)
+        // Do NOT reference skinOverlay here; that's the editor's variable
+    }
+
+    void paint(juce::Graphics& g) override
+    {
+        // ... your overlay painting code ...
+    }
+
+private:
+    juce::AudioProcessorValueTreeState& apvts;
+};
+    {
         loadSkins();
         setInterceptsMouseClicks(false, true);
 
