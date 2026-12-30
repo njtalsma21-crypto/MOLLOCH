@@ -347,12 +347,13 @@ void Panel::timerCallback() { const double now = juce::Time::getMillisecondCount
 
 GuitarEditor::GuitarEditor(GuitarProcessor &p) : AudioProcessorEditor(p), panel(p), zoom(*this, panel, Panel::W, Panel::H, EMBER, EMBER), proc(p)
 {
-    addAndMakeVisible(panel); zoom.setSections(Panel::sections());
-     skinOverlay = std::make_unique<molloch::SkinOverlayComponent>(proc.apvts);
-    addAndMakeVisible(*skinOverlay);
-    skinOverlay->toFront(false);
-    setSize(1200, 800);
-    setResizable(true, true); setResizeLimits(Panel::W * 2 / 5, Panel::H * 2 / 5, Panel::W * 2, Panel::H * 2); getConstrainer()->setFixedAspectRatio((double)Panel::W / Panel::H);
+   addAndMakeVisible(panel); zoom.setSections(Panel::sections());
+
+skinOverlay = std::make_unique<molloch::SkinOverlayComponent>(proc.apvts);
+addAndMakeVisible(skinOverlay.get());  // THIS LINE WAS MISSING
+skinOverlay->setInterceptsMouseClicks(false, false);  // let clicks fall through
+skinOverlay->toBack();  // send behind the live controls
+// Remove the skinOverlay->toFront(false); line — it undoes toBack()
     const bool kept = proc.uiScale > 0.1; double s = kept ? proc.uiScale : winsize::last(0);
     if (auto *d = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()) { const auto a = d->userArea; const double part = s > 0.1 ? 0.92 : 0.70, most = juce::jmin(a.getWidth() * part / Panel::W, a.getHeight() * part / Panel::H); s = s > 0.1 ? juce::jmin(s, most) : juce::jmin(1.0, most); }
     if (s <= 0.1) s = 0.8;
