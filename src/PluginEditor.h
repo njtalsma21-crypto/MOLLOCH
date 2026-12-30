@@ -149,5 +149,6 @@ class MollochAudioProcessorEditor : public juce::AudioProcessorEditor
     bool ready = false;
     double nearBefore = 0;
     std::unique_ptr<molloch::SkinOverlayComponent> skinOverlay;
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(GuitarEditor)
+     std::unique_ptr<welcome::Card> card;
+JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MollochAudioProcessorEditor)
 };
