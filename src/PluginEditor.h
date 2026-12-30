@@ -131,6 +131,15 @@ public:
     juce::Component *welcomeCard() const { return card.get(); }
 private:
     void timerCallback() override;
+namespace welcome { struct Card; }
+
+class MollochAudioProcessorEditor : public juce::AudioProcessorEditor
+{
+    // ...
+    std::unique_ptr<swtd::Tips> tips;
+    std::unique_ptr<swtd::ValueEntry> values;
+    std::unique_ptr<welcome::Card> card;
+};
     std::unique_ptr<swtd::Tips> tips; std::unique_ptr<swtd::ValueEntry> values; std::unique_ptr<welcome::Card> card;
     double wanted() const;
     GuitarProcessor &proc; bool ready = false; double nearBefore = 0;
