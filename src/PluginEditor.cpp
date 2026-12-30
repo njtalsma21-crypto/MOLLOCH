@@ -245,8 +245,7 @@ Panel::Panel(GuitarProcessor &p) : proc(p), stage(*this), steps(*this)
     for (int i : { 0, 1, 4 }) pad(Pad::PLAY, i, BLOCK + i); for (int i = 0; i < 2; i++) pad(Pad::COIL, i, BLOCK + 2 + i); for (int i = 0; i < 7; i++) pad(Pad::LOW, i, BLOCK + 5 + i); pad(Pad::HAND, 0, FRAME); for (int i = 0; i < 4; i++) pad(Pad::SLOT, i, FRAME + 1 + i);
     { int i = 0; for (int pr : { TWICE, SOLO, MPE, SPREAD, LOWKEYS }) { auto *a = lamps.add(new Lamp(*this, pr)); a->setBounds(LAMPX - 20, LAMPY[i++] - 14, pr == TWICE || pr == SPREAD ? 118 : pr == LOWKEYS ? 126 : 90, 28); addAndMakeVisible(a); } { auto *a = lamps.add(new Lamp(*this, HOLD)); a->setBounds(HOLDX - 18, LAMPY[4] - 14, 84, 28); addAndMakeVisible(a); } for (int pr : { SYNC, MONO }) { auto *a = lamps.add(new Lamp(*this, pr)); a->setBounds(pr == SYNC ? 767 : 1115, 650, 70, 24); addAndMakeVisible(a); } }
     steps.setBounds(791, 432, 682, 34); addAndMakeVisible(steps);
-    skinOverlay->setInterceptsMouseClicks (false, false);  // let clicks fall through to the keys
-    skinOverlay->toBack();                                 // push the picture behind the live controls
+    for (int i = 0; i < 3; i++) { auto *q = words.add(new Words(*this, i == 2 ? ECHO : i ? SPEED : SHAPE)); if (i == 2) q->setBounds(832, 793, 54, 24); else q->setBounds(1341, i ? 504 : 466, 132, 29); addAndMakeVisible(q); }
     help.withManual(kManual, "MOLLOCH"); help.setBounds(1382, 817, 28, 28); addAndMakeVisible(help); kofi.setBounds(1420, 817, 28, 28); addAndMakeVisible(kofi);
     entry.setBounds(NAME.reduced(3, 4)); entry.setFont(font(20)); entry.setJustification(juce::Justification::centred); entry.setInputRestrictions(24); entry.setSelectAllWhenFocused(true); entry.setTextToShowWhenEmpty("NAME", EMBER.withAlpha(0.4f));
     entry.setColour(juce::TextEditor::backgroundColourId, Colour(0xff120a06)); entry.setColour(juce::TextEditor::outlineColourId, EMBER.withAlpha(0.5f)); entry.setColour(juce::TextEditor::focusedOutlineColourId, EMBER); entry.setColour(juce::TextEditor::textColourId, INK); entry.setColour(juce::TextEditor::highlightColourId, EMBER.withAlpha(0.35f)); entry.setColour(juce::TextEditor::highlightedTextColourId, juce::Colours::white);
@@ -281,6 +280,7 @@ void Panel::make(Look &l, double s, bool guitar)
 void Panel::paint(juce::Graphics &g)
 {
     g.fillAll(juce::Colours::black); if (const auto &d = look().dark; d.isValid()) { juce::Graphics::ScopedSaveState k(g); g.reduceClipRegion(0, BOARD - 14, W, H - BOARD + 14); g.drawImage(d, juce::Rectangle<float>(0, 0, W, H)); }
+    molloch::drawSkin(g, { 0.0f, 0.0f, (float)W, (float)H });
     const juce::String t = shown >= 0 ? juce::String(DEF[shown].name) + "  " + text(shown) : note.isNotEmpty() ? note : !proc.loaded() ? juce::String("LOADING") : soundName(); const auto r = DISPLAY.toFloat();
     { auto f = font(19, .04f); if (const float w = juce::GlyphArrangement::getStringWidth(f, t), room = (float)NAME.getWidth() - 4; w > room) f = f.withHeight(juce::jmax(12.0f, 19 * room / w)); g.setFont(f); } glowText(g, t, NAME.toFloat(), INK);
     auto arrow = [&](juce::Rectangle<int> b, float d) { const auto c = b.getCentre().toFloat(); juce::Path p; p.addTriangle(c.x - d * 4, c.y - 7, c.x - d * 4, c.y + 7, c.x + d * 7, c.y); g.setColour(EMBER.withAlpha(0.95f)); g.fillPath(p); }; arrow(PREV, -1); arrow(NEXT, 1);
@@ -328,7 +328,7 @@ void Panel::menu()
 juce::String Panel::at(juce::Point<int> p) const { return SAVE.contains(p) ? "SAVE" : NAME.contains(p) ? "THE DISPLAY" : ""; }
 void Panel::mouseDown(const juce::MouseEvent &e)
 {
-    const auto q = e.getPosition(); if (SAVE.contains(q)) { if (entry.isVisible()) done(true); else askName(); } else if (PREV.contains(q)) step(-1); else if (NEXT.contains(q)) step(1); else if (DISPLAY.contains(q)) menu(); else done(false);
+    const auto q = e.getPosition(); if (e.mods.isPopupMenu()) { molloch::nextSkin(); repaint(); return; } if (SAVE.contains(q)) { if (entry.isVisible()) done(true); else askName(); } else if (PREV.contains(q)) step(-1); else if (NEXT.contains(q)) step(1); else if (DISPLAY.contains(q)) menu(); else done(false);
 }
 void Help::paint(juce::Graphics &g)
 {
@@ -347,13 +347,8 @@ void Panel::timerCallback() { const double now = juce::Time::getMillisecondCount
 
 GuitarEditor::GuitarEditor(GuitarProcessor &p) : AudioProcessorEditor(p), panel(p), zoom(*this, panel, Panel::W, Panel::H, EMBER, EMBER), proc(p)
 {
-   addAndMakeVisible(panel); zoom.setSections(Panel::sections());
-
-skinOverlay = std::make_unique<molloch::SkinOverlayComponent>(proc.apvts);
-addAndMakeVisible(skinOverlay.get());  // THIS LINE WAS MISSING
-skinOverlay->setInterceptsMouseClicks(false, false);  // let clicks fall through
-skinOverlay->toBack();  // send behind the live controls
-// Remove the skinOverlay->toFront(false); line — it undoes toBack()
+    addAndMakeVisible(panel); zoom.setSections(Panel::sections());
+    setResizable(true, true); setResizeLimits(Panel::W * 2 / 5, Panel::H * 2 / 5, Panel::W * 2, Panel::H * 2); getConstrainer()->setFixedAspectRatio((double)Panel::W / Panel::H);
     const bool kept = proc.uiScale > 0.1; double s = kept ? proc.uiScale : winsize::last(0);
     if (auto *d = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()) { const auto a = d->userArea; const double part = s > 0.1 ? 0.92 : 0.70, most = juce::jmin(a.getWidth() * part / Panel::W, a.getHeight() * part / Panel::H); s = s > 0.1 ? juce::jmin(s, most) : juce::jmin(1.0, most); }
     if (s <= 0.1) s = 0.8;
@@ -385,6 +380,10 @@ void GuitarEditor::timerCallback()      /* also when the window moves to a scree
     nearBefore = near; startTimer(150);
 }
 void GuitarEditor::resized()
+{
+    const float s = (float)getWidth() / (float)Panel::W; panel.setTopLeftPosition(0, 0); zoom.resized(); if (card != nullptr) card->setBounds(getLocalBounds());
+    if (ready) { proc.uiScale = s; startTimer(160); }       /* while it is drawn larger the pictures only stretch */
+}
 {
       if (skinOverlay != nullptr)
         skinOverlay->setBounds(getLocalBounds());
