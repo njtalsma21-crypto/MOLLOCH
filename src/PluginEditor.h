@@ -5,13 +5,13 @@
  * embers, an amp covered in leather with the knobs, a heating coil around each. All of it is a rendered 3D model in two pictures, at rest and with every
  * light on (tools/design); this code cuts the lights out of the second one. */
 #pragma once
-std::unique_ptr<molloch::SkinOverlayComponent> skinOverlay;
 #include "PluginProcessor.h"
 #include "Pictures.h"
 #include "SwtdKofi.h"
 #include "SwtdHelp.h"
 #include "SwtdWelcome.h"
 #include "SectionZoom.h"
+#include "SkinManager.h"
 
 namespace ml_ui {
 class Panel;
@@ -132,13 +132,13 @@ public:
     szoom::Driver zoom;                      /* (after the panel: gone before it) */
     juce::Component *welcomeCard() const { return card.get(); }
 private:
-    std::unique_ptr<molloch::SkinOverlayComponent> skinOverlay;
     void timerCallback() override;
-    std::unique_ptr<swtd::Tips> tips;
-    std::unique_ptr<swtd::ValueEntry> values;
-    std::unique_ptr<welcome::Card> card;
+    std::unique_ptr<swtd::Tips> tips; std::unique_ptr<swtd::ValueEntry> values; std::unique_ptr<welcome::Card> card;
     double wanted() const;
-    GuitarProcessor &proc;
+    GuitarProcessor &proc; bool ready = false; double nearBefore = 0;
+    std::unique_ptr<molloch::SkinOverlayComponent> skinOverlay;
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(GuitarEditor)
+};
     bool ready = false;
     double nearBefore = 0;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(GuitarEditor)
